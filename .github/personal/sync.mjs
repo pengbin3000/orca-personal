@@ -26,9 +26,9 @@ const version = tag.slice(1)
 const current = JSON.parse(readFileSync('package.json', 'utf8')).version
 assert(/^v\d+\.\d+\.\d+$/.test(tag) && /^\d+\.\d+\.\d+$/.test(current))
 assert(!latest.draft && !latest.prerelease)
-// Leave room for the installer fix on the same upstream tag and keep subsequent versions increasing.
+// The installer and project sidebar shipped as two additional Personal releases on v1.4.314.
 const [major, minor, patch] = version.split('.')
-const personal = `${major}.${minor}.${Number(patch) + 1}`
+const personal = `${major}.${minor}.${Number(patch) + 2}`
 const release = `personal-v${personal}`
 if (current !== version) {
   const difference = version

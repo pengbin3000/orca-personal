@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button'
+import { CHAT_LIMIT, ChatDisclosure } from './ChatDisclosure'
 import { useUnreadCompletions } from './worktree-completions'
 import { agentRowDisplayDotState } from '../../../../../../shared/agent-row-dot-state'
 import type { BranchContext } from './worktree-agent-branch-context'
@@ -219,8 +219,6 @@ const AgentBranchChildren = React.memo(
     before.idleExpanded === after.idleExpanded
 )
 
-const PAGE_SIZE = 5
-
 export function PagedChats({
   roots,
   context,
@@ -230,8 +228,7 @@ export function PagedChats({
   context: BranchContext
   timerActive: boolean
 }) {
-  const t = useTranslate()
-  const [limit, setLimit] = React.useState(PAGE_SIZE)
+  const [expanded, setExpanded] = React.useState(false)
   const unread = useUnreadCompletions(roots)
   const ordered = useMemo(() => {
     const first = new Set(unread)
@@ -246,38 +243,17 @@ export function PagedChats({
   return (
     <>
       <AgentBranches
-        keysToRender={ordered.slice(0, limit)}
+        keysToRender={expanded ? ordered : ordered.slice(0, CHAT_LIMIT)}
         context={context}
         timerActive={timerActive}
         root
       />
-      {roots.length > PAGE_SIZE && (
-        <div className="flex items-center justify-center gap-1">
-          {roots.length > limit && (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="h-6"
-              onClick={() => setLimit((n) => n + PAGE_SIZE)}
-            >
-              {t('sidebar.completions.more', 'Load more ({{remaining}})', {
-                remaining: roots.length - limit
-              })}
-            </Button>
-          )}
-          {limit > PAGE_SIZE && (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="h-6"
-              onClick={() => setLimit(PAGE_SIZE)}
-            >
-              {t('sidebar.completions.less', 'Show less')}
-            </Button>
-          )}
-        </div>
+      {roots.length > CHAT_LIMIT && (
+        <ChatDisclosure
+          total={roots.length}
+          expanded={expanded}
+          toggle={() => setExpanded(!expanded)}
+        />
       )}
     </>
   )
