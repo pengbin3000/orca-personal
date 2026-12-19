@@ -17,6 +17,7 @@ jobs:
       issues: write
     outputs:
       sha: ${{ steps.merge.outputs.sha }}
+      upstream: ${{ steps.merge.outputs.upstream }}
       version: ${{ steps.merge.outputs.version }}
       digest: ${{ steps.merge.outputs.digest }}
     steps:
@@ -35,6 +36,7 @@ jobs:
     timeout-minutes: 55
     env:
       ORCA_BACKGROUND_LAUNCH: '1'
+      UPSTREAM: ${{ needs.sync.outputs.upstream }}
       VERSION: ${{ needs.sync.outputs.version }}
       PERSONAL_PUBLIC_KEY: ${{ vars.PERSONAL_PUBLIC_KEY }}
     steps:
@@ -53,7 +55,7 @@ jobs:
           DIGEST: ${{ needs.sync.outputs.digest }}
         run: |
           $source = Join-Path $env:RUNNER_TEMP 'upstream.exe'
-          Invoke-WebRequest "https://github.com/stablyai/orca/releases/download/v$env:VERSION/orca-windows-setup.exe" -OutFile $source
+          Invoke-WebRequest "https://github.com/stablyai/orca/releases/download/v$env:UPSTREAM/orca-windows-setup.exe" -OutFile $source
           if ((Get-FileHash $source).Hash -ne $env:DIGEST -or (Get-AuthenticodeSignature $source).Status -ne 'Valid') {throw 'Untrusted runtime'}
           npm install --prefix "$env:RUNNER_TEMP/tools" --no-fund --no-audit --ignore-scripts 7zip-bin@5.2.0
           & "$env:RUNNER_TEMP/tools/node_modules/7zip-bin/win/x64/7za.exe" x $source "-o$env:RUNNER_TEMP/upstream" 'resources\*'
@@ -65,10 +67,12 @@ jobs:
       - run: node node_modules/electron/install.js
       - run: node config/scripts/workspace-package-build/build-workspace-packages.mjs
       - run: node config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs --project=config/tsconfig.node.json --project=config/tsconfig.tc.web.json
-      - run: node_modules/.bin/vitest.cmd run --config config/vitest.config.ts src/main/updater/lifecycle/updater-off-and-rollout.test.ts src/main/updater/windows-bridge-onehop/windows-bridge-onehop.test.ts src/main/startup/windows-startup/windows-app-data-path.test.ts src/main/dock/unread-dock-badge-coordinator.test.ts src/main/updater/personal-release.test.ts --maxWorkers=2
+      - run: node_modules/.bin/vitest.cmd run --config config/vitest.config.ts src/main/updater/lifecycle/updater-off-and-rollout.test.ts src/main/updater/windows-bridge-onehop/windows-bridge-onehop.test.ts src/main/startup/windows-startup/windows-app-data-path.test.ts src/main/dock/unread-dock-badge-coordinator.test.ts src/main/updater/personal-release.test.ts src/main/updater/lifecycle/windows-update-install-directory.test.ts --maxWorkers=2
       - run: node config/scripts/desktop-build/execution/run-electron-vite-build.mjs
       - run: node config/scripts/desktop-build/package-personal.mjs "$env:RUNNER_TEMP/upstream/resources"
       - run: node_modules/.bin/electron-builder.cmd --config config/personal-builder.cjs --prepackaged "dist/Orca-Personal-$env:VERSION-win-x64" --win nsis --x64 --publish never
+      - name: Verify Personal install and update isolation
+        run: ./.github/personal/verify-install.ps1
       - run: |
           $protocol = Select-String -Path src/main/daemon/protocol/daemon-protocol-version.ts -Pattern '^export const PROTOCOL_VERSION = (\d+)'
           $protocol.Matches[0].Groups[1].Value | Set-Content dist/installer/protocol.txt -Encoding ascii
@@ -87,6 +91,7 @@ jobs:
     permissions:
       contents: write
     env:
+      UPSTREAM: ${{ needs.sync.outputs.upstream }}
       VERSION: ${{ needs.sync.outputs.version }}
       TARGET: ${{ needs.sync.outputs.sha }}
     steps:
@@ -111,4 +116,4 @@ jobs:
         run: |
           set -euo pipefail
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/personal-release" --jq .sha)" = "$TARGET"
-          gh release create "personal-v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$TARGET" --title "Orca Personal $VERSION" --notes "Windows x64 · Based on stablyai/orca v$VERSION" --latest --fail-on-no-commits=false stable.yml *.exe *.blockmap
+          gh release create "personal-v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$TARGET" --title "Orca Personal $VERSION" --notes "Windows x64 · Based on stablyai/orca v$UPSTREAM ? Installs separately in Programs/OrcaPersonal. Blocks writes to the official Orca directory." --latest --fail-on-no-commits=false stable.yml *.exe *.blockmap

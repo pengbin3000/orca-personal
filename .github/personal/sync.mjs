@@ -26,7 +26,10 @@ const version = tag.slice(1)
 const current = JSON.parse(readFileSync('package.json', 'utf8')).version
 assert(/^v\d+\.\d+\.\d+$/.test(tag) && /^\d+\.\d+\.\d+$/.test(current))
 assert(!latest.draft && !latest.prerelease)
-const release = `personal-v${version}`
+// Leave room for the installer fix on the same upstream tag and keep subsequent versions increasing.
+const [major, minor, patch] = version.split('.')
+const personal = `${major}.${minor}.${Number(patch) + 1}`
+const release = `personal-v${personal}`
 if (current !== version) {
   const difference = version
     .split('.')
@@ -115,4 +118,7 @@ if (current !== version) {
 }
 const installer = latest.assets.find((a) => a.name === 'orca-windows-setup.exe')
 assert(/^sha256:[a-f0-9]{64}$/.test(installer?.digest))
-appendFileSync(output, `version=${version}\ndigest=${installer.digest.slice(7)}\n`)
+appendFileSync(
+  output,
+  `upstream=${version}\nversion=${personal}\ndigest=${installer.digest.slice(7)}\n`
+)

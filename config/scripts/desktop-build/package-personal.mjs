@@ -14,6 +14,8 @@ assert.ok(publicKey?.startsWith('-----BEGIN PUBLIC KEY-----'))
 const archive = path.join(source, 'app.asar')
 const pkg = JSON.parse(asar.extractFile(archive, 'package.json'))
 assert.equal(pkg.version, JSON.parse(fs.readFileSync('package.json')).version)
+assert.match(process.env.VERSION ?? '', /^\d+\.\d+\.\d+$/)
+pkg.version = process.env.VERSION
 const dest = `dist/Orca-Personal-${pkg.version}-win-x64`
 const stage = fs.mkdtempSync('out/personal-')
 const resources = path.join(dest, 'resources')
