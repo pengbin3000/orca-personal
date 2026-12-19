@@ -1,32 +1,30 @@
 import { app } from 'electron'
 import { verify } from 'node:crypto'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { UpdateInfo } from 'electron-updater'
 
 type Channel = { repository: string; publicKey: string }
 
-export function personalChannel(): Channel | null {
+let channel: Channel | null = null
+
+export async function loadPersonalChannel(): Promise<void> {
   if (app.getName?.() !== 'Orca Personal' || !process.resourcesPath) {
-    return null
+    return
   }
   const file = join(process.resourcesPath, 'personal-channel.json')
-  if (!existsSync(file)) {
-    return null
-  }
-  const channel = JSON.parse(readFileSync(file, 'utf8'))
+  const config = JSON.parse(await readFile(file, 'utf8'))
   if (
-    !/^[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+$/.test(channel.repository) ||
-    channel.repository.toLowerCase() === 'stablyai/orca' ||
-    typeof channel.publicKey !== 'string'
+    !/^[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+$/.test(config.repository) ||
+    config.repository.toLowerCase() === 'stablyai/orca' ||
+    typeof config.publicKey !== 'string'
   ) {
-    return null
+    throw new Error('Invalid personal update channel')
   }
-  return channel
+  channel = config
 }
 
 export function personalFeed(): string | null {
-  const channel = personalChannel()
   return channel ? `https://github.com/${channel.repository}/releases/latest/download` : null
 }
 
@@ -58,7 +56,6 @@ export function personalReleaseError(info: UpdateInfo): string | null {
   if (app.getName?.() !== 'Orca Personal') {
     return null
   }
-  const channel = personalChannel()
   if (!channel || !trustedPersonalRelease(info, channel)) {
     return 'Orca Personal update signature rejected'
   }

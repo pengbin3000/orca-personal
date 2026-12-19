@@ -210,6 +210,13 @@
         "installLockWaitHolderGone": "The other Orca install in this distro stopped. Orca takes over in a few seconds."
       }
     },
+    "completions": {
+      "done": "Completed · Unread",
+      "less": "Show less",
+      "more": "Load more ({{remaining}})",
+      "unread_one": "{{count}} completed and unread",
+      "unread_other": "{{count}} completed and unread"
+    },
     "agentSummary": {
       "state": {
         "waiting": "waiting",
@@ -2651,6 +2658,7 @@
       }
     },
     "automaticUpdates": {
+      "personalFeed": "Orca Personal · Check for updates",
       "saveFailed": "Could not save automatic updates.",
       "title": "Update behavior",
       "description": "Check for updates in the background, install eligible updates automatically or turn updates off.",

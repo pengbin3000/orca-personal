@@ -165,6 +165,10 @@ async function setupAutoUpdaterWithAppProxy(
   // Seed the policy without creating a Chromium partition until a check passes preflight.
   void applyProxyToElectronUpdaterSession(nativeSettings.getSettings())
   // A window closed meanwhile is dropped; the updater reaches later windows through getMainWindow.
+  if (app.getName?.() === 'Orca Personal') {
+    const { loadPersonalChannel } = await import('../personal-release')
+    await loadPersonalChannel()
+  }
   updaterService.setupAutoUpdater(
     mainWindow?.isDestroyed() ? null : mainWindow,
     buildUpdaterSetupOptions(

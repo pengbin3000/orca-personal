@@ -258,7 +258,7 @@ export function PagedChats({
               type="button"
               size="sm"
               variant="ghost"
-              className="h-6 text-xs"
+              className="h-6"
               onClick={() => setLimit((n) => n + PAGE_SIZE)}
             >
               {t('sidebar.completions.more', 'Load more ({{remaining}})', {
@@ -271,7 +271,7 @@ export function PagedChats({
               type="button"
               size="sm"
               variant="ghost"
-              className="h-6 text-xs"
+              className="h-6"
               onClick={() => setLimit(PAGE_SIZE)}
             >
               {t('sidebar.completions.less', 'Show less')}

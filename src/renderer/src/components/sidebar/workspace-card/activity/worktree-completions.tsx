@@ -59,11 +59,7 @@ export function CompletionCount({
   }
   const title = t('sidebar.completions.unread', '{{count}} completed and unread', { count })
   return (
-    <Badge
-      className="shrink-0 rounded-full bg-destructive px-1.5 py-0 text-xs tabular-nums text-white"
-      title={title}
-      aria-label={title}
-    >
+    <Badge variant="destructive" title={title} aria-label={title}>
       {count}
     </Badge>
   )
