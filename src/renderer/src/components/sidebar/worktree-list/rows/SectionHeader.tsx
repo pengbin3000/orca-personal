@@ -1,3 +1,4 @@
+import { ProjectChatControls } from '../listing/project-chats'
 import {
   getRootProjectHeaderKey,
   getRootProjectHeaderOccurrenceKey
@@ -349,6 +350,7 @@ export function renderWorktreeSectionHeaderRow(
                   <div className={cn('min-w-0 truncate text-[13px] leading-4', headerTitleTone)}>
                     {label}
                   </div>
+                  <ProjectChatControls row={row} />
                   {isPinnedHeader ? collapseAffordance : null}
                   {hostContext ? <ProjectHeaderHostLabel context={hostContext} /> : null}
                   <RepoForkIndicator upstream={row.repo?.upstream} />
