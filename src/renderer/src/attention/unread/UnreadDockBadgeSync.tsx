@@ -1,3 +1,5 @@
+import { unreadCompletions } from '@/components/sidebar/workspace-card/activity/worktree-completions'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { useEffect, useMemo, useRef, type ReactElement } from 'react'
 import { createUnreadBadgeCountSelector } from '@/attention/unread/unread-badge-count-selector'
 import { useAppStore } from '@/store/index'
@@ -12,6 +14,15 @@ function setUnreadDockBadgeCountBestEffort(count: number): void {
   void setBadge(count).catch(() => {
     // Dock sync is best-effort chrome; stale badge state should not affect app use.
   })
+}
+
+export function WindowsCompletionBadgeSync(): null {
+  const count = useAppStoreFields(
+    ['agentStatusByPaneKey', 'acknowledgedAgentsByPaneKey'],
+    (state) => Math.min(100, unreadCompletions(state).length)
+  )
+  useEffect(() => setUnreadDockBadgeCountBestEffort(count), [count])
+  return null
 }
 
 function ActiveUnreadDockBadgeSync({

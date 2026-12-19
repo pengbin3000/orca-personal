@@ -1608,6 +1608,7 @@
       "askAgentSwitchDescription": "在主聊天中切换智能体也会更改 bot 的默认智能体。"
     },
     "automaticUpdates": {
+      "personalOff": "个人版已关闭自动更新",
       "title": "更新方式",
       "description": "在后台检查更新、自动安装符合条件的更新，或关闭更新。",
       "saveFailed": "无法保存自动更新设置",
@@ -26654,6 +26655,12 @@
         "installLockWait_one": "正在等待此发行版中的另一个 Orca 安装完成。如果未完成，Orca 将在约 {{count}} 分钟后接管。",
         "installLockWaitGivesUp_one": "正在等待此发行版中的另一个 Orca 安装完成。如果未完成，Orca 将在约 {{count}} 分钟后停止等待。"
       }
+    },
+    "completions": {
+      "done": "已完成 · 未查看",
+      "less": "收起",
+      "more": "加载更多（剩余 {{remaining}} 条）",
+      "unread": "{{count}} 条已完成未查看"
     },
     "agentSummary": {
       "state": {
