@@ -61,6 +61,7 @@ jobs:
           if (!(Test-Path "$env:RUNNER_TEMP/upstream/resources/app.asar")) {throw 'Unknown installer layout'}
           exit 0
       - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: node node_modules/bun/install.js
       - run: node node_modules/electron/install.js
       - run: node config/scripts/workspace-package-build/build-workspace-packages.mjs
       - run: node config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs --project=config/tsconfig.node.json --project=config/tsconfig.tc.web.json
