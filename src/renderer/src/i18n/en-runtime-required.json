@@ -3617,9 +3617,6 @@
       "permissionOverridesKept_one": "{{count}} agent still uses their own permission setting:",
       "permissionOverridesKept_other": "{{count}} agents still use their own permission setting:"
     },
-    "automaticUpdates": {
-      "personalFeed": "Orca Personal · Check for updates"
-    },
     "bots": {
       "connectorRequests": "{{count}} requests",
       "connectorRequests_one": "{{count}} request",
@@ -3966,7 +3963,6 @@
       }
     },
     "completions": {
-      "done": "Completed · Unread",
       "unread_one": "{{count}} completed and unread",
       "unread_other": "{{count}} completed and unread"
     },

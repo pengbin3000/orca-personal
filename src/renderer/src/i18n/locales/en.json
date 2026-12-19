@@ -28952,6 +28952,12 @@
     }
   },
   "updates": {
+    "personal": {
+      "version": "Orca Personal {{version}}",
+      "ready": "Orca Personal v{{version}} is ready.",
+      "downloading": "Orca Personal v{{version}} is downloading.",
+      "downloaded": "Orca Personal v{{version}} downloaded. Restart to update."
+    },
     "releaseNotReady": {
       "title": "No update yet"
     },

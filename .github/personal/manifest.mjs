@@ -17,7 +17,16 @@ const signature = sign(null, message, key)
 assert(verify(null, message, pub, signature))
 const protocol = Number(readFileSync('protocol.txt', 'utf8').trim())
 assert(Number.isSafeInteger(protocol) && protocol > 0)
+const releaseNotes = readFileSync('summary.txt', 'utf8')
+assert(releaseNotes.length > 0 && releaseNotes.length <= 1200)
+const notesSignature = sign(
+  null,
+  Buffer.from([repo, version, sha512, releaseNotes].join('\n')),
+  key
+)
 const info = {
+  releaseNotes,
+  notesSignature: notesSignature.toString('base64'),
   version,
   files: [{ url, sha512, size: bytes.length }],
   path: url,

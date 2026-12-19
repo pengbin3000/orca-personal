@@ -1,4 +1,4 @@
-import { personalReleaseError } from './personal-release'
+import { personalChangelog, personalReleaseError } from './personal-release'
 import { app } from 'electron'
 import {
   isMacInstallerReady,
@@ -150,7 +150,7 @@ export function registerAutoUpdaterHandlers({
       try {
         const changelog =
           app.getName?.() === 'Orca Personal' || isLocalBuildCheck() || isPinnedBuildCheck()
-            ? null
+            ? personalChangelog(info)
             : await fetchChangelog(info.version, app.getVersion()).catch(() => null)
 
         if (!isActiveUpdateCheckAttempt(attemptId)) {
@@ -162,7 +162,7 @@ export function registerAutoUpdaterHandlers({
 
         // A concurrent error during the fetch must not leave stale available state.
         setAvailableVersion(info.version)
-        setAvailableReleaseUrl(null)
+        setAvailableReleaseUrl(changelog?.release.releaseNotesUrl ?? null)
         void prestageBunAotRuntimeForUpdate(info.version)
         // Dev jumps must not suppress real background checks by persisting lastUpdateCheckAt.
         if (!isLocalBuildCheck() && !isPinnedBuildCheck()) {
