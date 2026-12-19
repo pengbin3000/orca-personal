@@ -11,7 +11,10 @@ import {
 } from '@/app-shell/updates/update-check-click-options'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 import { cn } from '@/lib/class-names'
-import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel'
+import {
+  personalRepository,
+  getReleaseNotesUrlForVersion
+} from '../../../../../shared/updater/release-channel'
 import type { UpdateStatus } from '../../../../../shared/updater/update-status-types'
 import { formatUpdateDelayDate } from './update-delay-copy'
 import type { UpdateStatusLine, UpdateStatusRowModel } from './update-status-row-model'
@@ -108,7 +111,7 @@ function lineCopy(line: UpdateStatusLine, t: Translate, intlLocale: string): Lin
 
 function releaseNotesUrl(status: UpdateStatus, version: string): string {
   const url = 'releaseUrl' in status ? status.releaseUrl : undefined
-  return url ?? getReleaseNotesUrlForVersion(version)
+  return (!personalRepository && url) || getReleaseNotesUrlForVersion(version)
 }
 
 /** Dev builds carry a long build suffix; the semver must stay whole, so only the suffix truncates. */
@@ -161,7 +164,13 @@ export function UpdateStatusRow({
           )}
         >
           <span className="shrink-0">
-            {t('settings.general.about.version', 'Orca {{version}}', { version: version.semver })}
+            {personalRepository
+              ? t('updates.personal.version', 'Orca Personal {{version}}', {
+                  version: version.semver
+                })
+              : t('settings.general.about.version', 'Orca {{version}}', {
+                  version: version.semver
+                })}
           </span>
           {version.suffix ? <span className="min-w-0 truncate">{version.suffix}</span> : null}
         </div>

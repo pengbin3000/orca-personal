@@ -161,8 +161,22 @@ export function getVersionChannel(version: string): ReleaseChannel | null {
   return normalized.includes('-') ? 'rc' : 'stable'
 }
 
+declare const ORCA_PERSONAL_REPOSITORY: string | null
+export const personalRepository =
+  typeof ORCA_PERSONAL_REPOSITORY === 'string' ? ORCA_PERSONAL_REPOSITORY : null
+
 /** Dev tags need their publishing repo or links 404. Missing versions use the releases list; latest can fail during GitHub API degradation. */
-export function getReleaseNotesUrlForVersion(version: string | null): string {
+export function getReleaseNotesUrlForVersion(
+  version: string | null,
+  personal = personalRepository
+): string {
+  if (personal) {
+    const base = `https://github.com/${personal}/releases`
+    const normalized = version && normalizeTagToVersion(version)
+    return normalized && /^\d+\.\d+\.\d+$/.test(normalized)
+      ? `${base}/tag/personal-v${normalized}`
+      : base
+  }
   const channel = version ? getVersionChannel(version) : null
   const repo = channel ? getReleaseRepoForChannel(channel) : MAIN_RELEASE_REPO
   return version

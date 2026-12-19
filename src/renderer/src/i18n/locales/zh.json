@@ -28991,6 +28991,12 @@
     }
   },
   "updates": {
+    "personal": {
+      "version": "Orca Personal {{version}}",
+      "ready": "Orca Personal v{{version}} 已准备就绪",
+      "downloading": "Orca Personal v{{version}} 正在下载",
+      "downloaded": "Orca Personal v{{version}} 已下载，重启后即可更新"
+    },
     "installOnQuit": {
       "title": "更新已准备就绪，可安装",
       "summary": "退出 Orca，安装完成后重新打开",
