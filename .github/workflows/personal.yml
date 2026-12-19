@@ -1,0 +1,110 @@
+name: Orca Personal
+on:
+  schedule:
+    - cron: '15 19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: personal-stable
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref_name == 'personal-release' && github.repository != 'stablyai/orca'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    outputs:
+      sha: ${{ steps.merge.outputs.sha }}
+      version: ${{ steps.merge.outputs.version }}
+      digest: ${{ steps.merge.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          node .github/personal/sync.mjs
+  build:
+    needs: sync
+    if: needs.sync.outputs.version != ''
+    runs-on: windows-2025
+    timeout-minutes: 55
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      VERSION: ${{ needs.sync.outputs.version }}
+      PERSONAL_PUBLIC_KEY: ${{ vars.PERSONAL_PUBLIC_KEY }}
+    steps:
+      - run: git config --global core.longpaths true
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.sync.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - name: Verify upstream Windows runtime
+        env:
+          DIGEST: ${{ needs.sync.outputs.digest }}
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'upstream.exe'
+          Invoke-WebRequest "https://github.com/stablyai/orca/releases/download/v$env:VERSION/orca-windows-setup.exe" -OutFile $source
+          if ((Get-FileHash $source).Hash -ne $env:DIGEST -or (Get-AuthenticodeSignature $source).Status -ne 'Valid') {throw 'Untrusted runtime'}
+          7z x $source "-o$env:RUNNER_TEMP/upstream" 'resources\*'
+          if (!(Test-Path "$env:RUNNER_TEMP/upstream/resources/app.asar")) {throw 'Unknown installer layout'}
+          exit 0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: node node_modules/electron/install.js
+      - run: node config/scripts/workspace-package-build/build-workspace-packages.mjs
+      - run: node config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs --project=config/tsconfig.node.json --project=config/tsconfig.tc.web.json
+      - run: node_modules/.bin/vitest.cmd run --config config/vitest.config.ts src/main/updater/lifecycle/updater-off-and-rollout.test.ts src/main/updater/windows-bridge-onehop/windows-bridge-onehop.test.ts src/main/startup/windows-startup/windows-app-data-path.test.ts src/main/dock/unread-dock-badge-coordinator.test.ts src/main/updater/personal-release.test.ts --maxWorkers=2
+      - run: node config/scripts/desktop-build/execution/run-electron-vite-build.mjs
+      - run: node config/scripts/desktop-build/package-personal.mjs "$env:RUNNER_TEMP/upstream/resources"
+      - run: node_modules/.bin/electron-builder.cmd --config config/personal-builder.cjs --prepackaged "dist/Orca-Personal-$env:VERSION-win-x64" --win nsis --x64 --publish never
+      - run: |
+          $protocol = Select-String -Path src/main/daemon/protocol/daemon-protocol-version.ts -Pattern '^export const PROTOCOL_VERSION = (\d+)'
+          $protocol.Matches[0].Groups[1].Value | Set-Content dist/installer/protocol.txt -Encoding ascii
+      - uses: actions/upload-artifact@v7
+        with:
+          name: personal-windows
+          path: |
+            dist/installer/*.exe
+            dist/installer/*.blockmap
+            dist/installer/protocol.txt
+          if-no-files-found: error
+          retention-days: 5
+  release:
+    needs: [sync, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.sync.outputs.version }}
+      TARGET: ${{ needs.sync.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github/personal
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: personal-windows
+          path: release
+      - name: Sign installer checksum and version
+        working-directory: release
+        env:
+          PERSONAL_SIGNING_KEY: ${{ secrets.PERSONAL_SIGNING_KEY }}
+          PERSONAL_PUBLIC_KEY: ${{ vars.PERSONAL_PUBLIC_KEY }}
+        run: node ../.github/personal/manifest.mjs
+      - name: Publish verified release
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/personal-release" --jq .sha)" = "$TARGET"
+          gh release create "personal-v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$TARGET" --title "Orca Personal $VERSION" --notes "Windows x64 · Based on stablyai/orca v$VERSION" --latest --fail-on-no-commits=false stable.yml *.exe *.blockmap

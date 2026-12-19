@@ -14,6 +14,9 @@ import type { UpdateCheckVariant } from './updater-types'
 
 export abstract class UpdaterMenuChecks extends UpdaterScheduling {
   protected checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
+    if (app.getName?.() === 'Orca Personal') {
+      options = undefined
+    }
     if (
       this.pendingQuitAndInstallTimer ||
       this.quitAndInstallInProgress ||

@@ -5,6 +5,12 @@ import asar from '@electron/asar'
 import * as pe from 'resedit'
 
 const source = process.argv[2] ?? path.join(process.env.LOCALAPPDATA, 'Programs/orca/resources')
+const repository = process.env.GITHUB_REPOSITORY
+const publicKey = process.env.PERSONAL_PUBLIC_KEY
+assert.ok(
+  repository && /^[\w-]+\/[\w.-]+$/.test(repository) && repository.toLowerCase() !== 'stablyai/orca'
+)
+assert.ok(publicKey?.startsWith('-----BEGIN PUBLIC KEY-----'))
 const archive = path.join(source, 'app.asar')
 const pkg = JSON.parse(asar.extractFile(archive, 'package.json'))
 assert.equal(pkg.version, JSON.parse(fs.readFileSync('package.json')).version)
@@ -19,7 +25,7 @@ for (const file of fs.readdirSync('node_modules/electron/dist')) {
   }
   fs.cpSync(
     `node_modules/electron/dist/${file}`,
-    path.join(dest, file.replace('electron_wer.dll', 'Orca_wer.dll')),
+    path.join(dest, file.replace('electron_wer.dll', 'Orca Personal_wer.dll')),
     { recursive: true }
   )
 }
@@ -42,20 +48,33 @@ for (const v of pe.Resource.VersionInfo.fromEntries(res.entries)) {
       CompanyName: 'Personal build',
       ProductName: 'Orca Personal',
       FileDescription: 'Orca Personal',
-      OriginalFilename: 'Orca.exe',
+      OriginalFilename: 'Orca Personal.exe',
       ProductVersion: pkg.version
     })
   }
   v.outputToResourceEntries(res.entries)
 }
 res.outputResource(exe)
-fs.writeFileSync(path.join(dest, 'Orca.exe'), Buffer.from(exe.generate()))
+fs.writeFileSync(path.join(dest, 'Orca Personal.exe'), Buffer.from(exe.generate()))
 for (const file of fs.readdirSync(source)) {
-  if (/^(app\.asar|node-compile-cache|windows-update-origin)/.test(file)) {
+  if (/^(app[.-]|node-compile-cache|windows-update-origin)/.test(file)) {
     continue
   }
   fs.cpSync(path.join(source, file), path.join(resources, file), { recursive: true })
 }
+fs.writeFileSync(
+  path.join(resources, 'personal-channel.json'),
+  JSON.stringify({ repository, publicKey })
+)
+fs.writeFileSync(
+  path.join(resources, 'app-update.yml'),
+  JSON.stringify({
+    provider: 'generic',
+    url: `https://github.com/${repository}/releases/latest/download`,
+    channel: 'stable',
+    updaterCacheDirName: 'orca-personal-updater'
+  })
+)
 function keepRuntime(file) {
   const relative = file.split(path.sep).join('/')
   return !['out/renderer/assets', 'out/main/chunks', 'out/preload'].some(

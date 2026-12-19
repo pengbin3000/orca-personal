@@ -72,7 +72,7 @@ export function AutomaticUpdatesSetting({
         control={
           personal ? (
             <span className="text-settings-detail font-medium text-muted-foreground">
-              {t('settings.automaticUpdates.personalOff', 'Off in Orca Personal')}
+              {t('settings.automaticUpdates.personalFeed', 'Orca Personal ? Check for updates')}
             </span>
           ) : teamDisabled ? (
             <span className="text-settings-detail font-medium text-muted-foreground">
