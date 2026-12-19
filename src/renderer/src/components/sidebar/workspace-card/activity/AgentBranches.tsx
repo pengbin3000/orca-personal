@@ -131,7 +131,7 @@ const AgentBranch = React.memo(function AgentBranch({
     >
       {completed && (
         <div className="px-2 text-[11px] font-semibold text-destructive">
-          {t('sidebar.completions.done', 'Completed ? Unread')}
+          {t('sidebar.completions.done', 'Completed · Unread')}
         </div>
       )}
       {compact ? (
