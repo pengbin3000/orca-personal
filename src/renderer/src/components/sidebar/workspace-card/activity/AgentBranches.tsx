@@ -4,7 +4,7 @@ import { agentRowDisplayDotState } from '../../../../../../shared/agent-row-dot-
 import type { BranchContext } from './worktree-agent-branch-context'
 import React, { useCallback, useMemo } from 'react'
 import { useAppStoreEntry } from '@/store/use-app-store-keys'
-import { agentAttentionTurnAt } from '@/attention/agent-attention-acknowledgement'
+import { isAgentRowUnvisited } from './worktree-card-agent-ack-inputs'
 import DashboardAgentRow from '@/components/dashboard/DashboardAgentRow'
 import { useAgentPresentation, useWorktreeAgentRow } from './useWorktreeAgentRows'
 import { cn } from '@/lib/class-names'
@@ -99,7 +99,7 @@ const AgentBranch = React.memo(function AgentBranch({
     agent: row,
     showModel: context.showAgentModels,
     now: context.now,
-    isUnvisited: row.rowSource === 'live' && acknowledgedAt < agentAttentionTurnAt(row.entry),
+    isUnvisited: isAgentRowUnvisited(row, acknowledgedAt),
     onActivate: context.onActivate,
     childAgentCount: hasChildren ? children.keys.length : undefined,
     childAgentsExpanded: expanded,
