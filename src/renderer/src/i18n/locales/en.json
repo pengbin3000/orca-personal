@@ -214,6 +214,7 @@
       "done": "Completed · Unread",
       "less": "Show less",
       "more": "Load more ({{remaining}})",
+      "unread": "{{count}} completed and unread",
       "unread_one": "{{count}} completed and unread",
       "unread_other": "{{count}} completed and unread"
     },

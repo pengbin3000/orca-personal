@@ -46,6 +46,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+          package-manager-cache: false
       - uses: pnpm/action-setup@v4
       - name: Verify upstream Windows runtime
         env:
@@ -54,7 +55,9 @@ jobs:
           $source = Join-Path $env:RUNNER_TEMP 'upstream.exe'
           Invoke-WebRequest "https://github.com/stablyai/orca/releases/download/v$env:VERSION/orca-windows-setup.exe" -OutFile $source
           if ((Get-FileHash $source).Hash -ne $env:DIGEST -or (Get-AuthenticodeSignature $source).Status -ne 'Valid') {throw 'Untrusted runtime'}
-          7z x $source "-o$env:RUNNER_TEMP/upstream" 'resources\*'
+          npm install --prefix "$env:RUNNER_TEMP/tools" --no-fund --no-audit --ignore-scripts 7zip-bin@5.2.0
+          & "$env:RUNNER_TEMP/tools/node_modules/7zip-bin/win/x64/7za.exe" x $source "-o$env:RUNNER_TEMP/upstream" 'resources\*'
+          if ($LASTEXITCODE -gt 1) {throw 'Archive extraction failed'}
           if (!(Test-Path "$env:RUNNER_TEMP/upstream/resources/app.asar")) {throw 'Unknown installer layout'}
           exit 0
       - run: pnpm install --frozen-lockfile --ignore-scripts
