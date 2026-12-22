@@ -25,15 +25,6 @@ export function WindowsCompletionBadgeSync(): null {
   return null
 }
 
-export function WindowsCompletionBadgeSync(): null {
-  const count = useAppStoreFields(
-    ['agentStatusByPaneKey', 'acknowledgedAgentsByPaneKey'],
-    (state) => Math.min(100, unreadCompletions(state).length)
-  )
-  useEffect(() => setUnreadDockBadgeCountBestEffort(count), [count])
-  return null
-}
-
 function ActiveUnreadDockBadgeSync({
   floatingTerminalOpen
 }: {
