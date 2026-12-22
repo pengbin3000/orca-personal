@@ -865,7 +865,7 @@ jobs:
   cross-version-wire:
     name: cross-version wire compatibility
     needs: [code_paths]
-    if: needs.code_paths.outputs.cross-version-wire == 'true'
+    if: github.repository == 'stablyai/orca' && needs.code_paths.outputs.cross-version-wire == 'true'
     # Why ARM: source-only: tagged checkout plus in-process vitest, no docker or browser.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 180
