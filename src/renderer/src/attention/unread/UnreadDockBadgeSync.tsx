@@ -1,9 +1,9 @@
-import { unreadCompletions } from '@/components/sidebar/workspace-card/activity/worktree-completions'
-import { useAppStoreFields } from '@/store/use-app-store-keys'
+﻿import { unreadCompletions } from '@/components/sidebar/workspace-card/activity/worktree-completions'
+
 import { useEffect, useMemo, type ReactElement } from 'react'
 import { createUnreadBadgeCountSelector } from '@/attention/unread/unread-badge-count-selector'
 import { useAppStore } from '@/store/index'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { selectFloatingWorkspaceHasUnread } from '@/store/workspaces/floating/floating-workspace-unread-selector'
 
 function setUnreadDockBadgeCountBestEffort(count: number): void {

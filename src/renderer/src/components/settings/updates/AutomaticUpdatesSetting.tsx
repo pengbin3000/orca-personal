@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+﻿import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { isWindowsUserAgent } from '@/app-shell/platform/user-agent-platform'
@@ -72,7 +72,7 @@ export function AutomaticUpdatesSetting({
         control={
           personal ? (
             <span className="text-settings-detail font-medium text-muted-foreground">
-              {t('settings.automaticUpdates.personalOff', 'Off in Orca Personal')}
+              {t('settings.automaticUpdates.personalFeed', 'Off in Orca Personal')}
             </span>
           ) : teamDisabled ? (
             <span className="text-settings-detail font-medium text-muted-foreground">
