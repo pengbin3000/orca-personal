@@ -9,6 +9,7 @@ export {
   empty as BrowserPagePrompts,
   empty as SkillFreshnessNudge,
   empty as UnreadDockBadgeSync,
+  empty as WindowsCompletionBadgeSync,
   empty as AppBackgroundServices,
   empty as AppRootSurfaces,
   empty as SpaceWindowStatePublisher,
