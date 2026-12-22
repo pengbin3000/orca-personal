@@ -26850,7 +26850,6 @@
       }
     },
     "completions": {
-      "done": "已完成 · 未查看",
       "less": "收起",
       "more": "加载更多（剩余 {{remaining}} 条）",
       "unread": "{{count}} 条已完成未查看"

@@ -213,7 +213,6 @@
       }
     },
     "completions": {
-      "done": "Completed · Unread",
       "less": "Show less",
       "more": "Load more ({{remaining}})",
       "unread": "{{count}} completed and unread",
