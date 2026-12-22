@@ -21,6 +21,29 @@ describe('resolveWindowsUpdateInstallDirectory', () => {
     }
   })
 
+  it.skipIf(process.platform !== 'win32')('only pins the dedicated Personal directory', () => {
+    const root = mkdtempSync(join(tmpdir(), 'orca-personal-'))
+    roots.push(root)
+    for (const name of ['orca', 'OrcaPersonal']) {
+      const dir = join(root, name)
+      mkdirSync(dir)
+      const exe = join(dir, 'Orca Personal.exe')
+      for (const file of [
+        'Orca Personal.exe',
+        'Uninstall Orca Personal.exe',
+        'LICENSE',
+        'version'
+      ]) {
+        writeFileSync(join(dir, file), '')
+      }
+      expect(resolveWindowsUpdateInstallDirectory('win32', exe)).toBe(
+        name === 'orca' ? undefined : dir
+      )
+      writeFileSync(join(dir, 'Orca.exe'), '')
+      expect(resolveWindowsUpdateInstallDirectory('win32', exe)).toBeUndefined()
+    }
+  })
+
   // Pinning the uninstaller's staging copy registers a Temp folder as InstallLocation (#54220).
   it('pins a moved install but not the uninstaller staging copy', () => {
     const root = mkdtempSync(join(tmpdir(), 'orca-install-directory-'))

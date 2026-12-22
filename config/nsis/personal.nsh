@@ -1,0 +1,37 @@
+!if "${APP_FILENAME}" != "OrcaPersonal"
+  !error "The installer directory must be independent of Orca"
+!endif
+
+; Validate before electron-builder runs any previous uninstaller or writes application files.
+!macro checkPersonalDirectory
+  StrCpy $R6 "$LOCALAPPDATA\Programs\OrcaPersonal"
+  StrCmp $INSTDIR $R6 0 unsafePersonalPath
+  ReadRegStr $R7 HKCU "${INSTALL_REGISTRY_KEY}" "InstallLocation"
+  StrCmp $R7 "" +2
+  StrCmp $R7 $R6 0 unsafePersonalPath
+  ReadRegStr $R7 HKCU "${UNINSTALL_REGISTRY_KEY}" "UninstallString"
+  StrCmp $R7 "" +2
+  StrCmp $R7 '"$R6\${UNINSTALL_FILENAME}" /currentuser' 0 unsafePersonalPath
+  ReadRegStr $R7 HKCU "Software\2b325ec9-0ed1-575f-ad70-e08307aee879" "InstallLocation"
+  StrCmp $R7 $R6 unsafePersonalPath
+  System::Call 'kernel32::GetFileAttributesW(w "$R6") i.r7'
+  IntCmp $7 -1 personalPathOK
+  IntOp $R7 $7 & 0x400
+  IntCmp $R7 0 +1 unsafePersonalPath unsafePersonalPath
+  IfFileExists "$R6\Orca.exe" unsafePersonalPath
+  IfFileExists "$R6\Uninstall Orca.exe" unsafePersonalPath
+  Goto personalPathOK
+  unsafePersonalPath:
+    MessageBox MB_ICONSTOP|MB_OK "Orca Personal can only install in $R6. Check the existing installation." /SD IDOK
+    SetErrorLevel 73
+    Quit
+  personalPathOK:
+!macroend
+
+!macro customInit
+  !insertmacro checkPersonalDirectory
+!macroend
+
+!macro customUnInit
+  !insertmacro checkPersonalDirectory
+!macroend
