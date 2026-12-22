@@ -47,13 +47,17 @@ export function CompletionCount({
   worktreeId: string
   hostId?: ExecutionHostId
 }): React.JSX.Element | null {
-  const t = useTranslate()
   const all = useAgentPresentation(
     `roots\0${worktreeId}`,
     useCallback((p) => p.display.roots(worktreeId), [worktreeId])
   )
   const roots = useHostRootKeys(worktreeId, hostId, all)
   const count = useUnreadCompletions(roots).length
+  return <CompletionBadge count={count} />
+}
+
+export function CompletionBadge({ count }: { count: number }): React.JSX.Element | null {
+  const t = useTranslate()
   if (!count) {
     return null
   }

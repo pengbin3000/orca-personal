@@ -1,3 +1,4 @@
+import { ProjectChatContext, useProjectChats } from './project-chats'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { hasMultipleVisibleProjects } from '../../../../../../shared/project/catalog/hidden-projects'
 import { getProjectGroupingSettings } from '../../../../../../shared/project/grouping/project-grouping-settings'
@@ -212,8 +213,15 @@ const WorktreeList = React.memo(function WorktreeList({
     useToggleAllProjects(projectCollapseKeys, effectiveCollapsedGroups)
   // Full-page Tasks/Activity views have no selected worktree card; the shortcut starts from the same one.
   const activeCardWorktreeId = useAppStore(selectSidebarCycleOrigin)
+  const chats = useProjectChats({
+    rows: markedSectionRows,
+    plan: rowModel.occurrencePlan,
+    collapsed: effectiveCollapsedGroups,
+    active: pendingRevealWorktree?.worktreeId ?? currentSidebarWorktreeId,
+    enabled: groupBy === 'repo' && !agentSendTargetWorktreeId
+  })
   const selection = useSidebarWorktreeSelection({
-    sectionRows: markedSectionRows,
+    sectionRows: chats.rows,
     pinnedDisplayPolicy,
     active: { worktreeId: activeCardWorktreeId, hostId: activeWorkspaceExecutionHostId }
   })
@@ -222,7 +230,7 @@ const WorktreeList = React.memo(function WorktreeList({
 
   useSidebarRevealRequests({
     groupBy,
-    sectionRows: markedSectionRows,
+    sectionRows: chats.rows,
     visibleWorktrees,
     visibleFolderWorkspaces: visibleScope.visibleFolderWorkspacesForRows,
     currentSidebarWorktreeId,
@@ -276,7 +284,7 @@ const WorktreeList = React.memo(function WorktreeList({
   }
 
   return (
-    <>
+    <ProjectChatContext.Provider value={chats.summaries}>
       {projectsCollapseTarget && projectCollapseKeys.length > 0
         ? createPortal(
             <ProjectsCollapseAllButton
@@ -310,7 +318,7 @@ const WorktreeList = React.memo(function WorktreeList({
         settings={settings}
         // Wake moves status headers; preserve viewport identity across those changes.
         key={`group:${groupBy}:host:${filterState.visibleWorkspaceHostIds?.join(',') ?? 'all'}:lineage`}
-        rows={markedSectionRows}
+        rows={chats.rows}
         hostOptions={rowModel.hostOptions}
         occurrencePlan={rowModel.occurrencePlan}
         visibleProjectRepoIdsBySection={visibleProjectRepoIdsBySection}
@@ -392,7 +400,7 @@ const WorktreeList = React.memo(function WorktreeList({
         scrollOffsetRef={scrollOffsetRef}
         scrollAnchorRef={scrollAnchorRef}
       />
-    </>
+    </ProjectChatContext.Provider>
   )
 })
 
