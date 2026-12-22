@@ -12,6 +12,7 @@ import { ReleaseChannelSection } from './ReleaseChannelSection'
 import { UpdateDelaySetting } from './UpdateDelaySetting'
 import { AutomaticUpdatesSetting } from './AutomaticUpdatesSetting'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { isWindowsUserAgent } from '@/app-shell/platform/user-agent-platform'
 import { useNow } from '@/lib/window-activity/use-now'
 import {
   getOrcaCloudTeamCapabilities,
@@ -64,6 +65,7 @@ export function GeneralUpdateSettingsSection({
   // The delay only matters when something will check: hidden when the team turns updates off, or
   // when the user turned checks off and the team neither sets a delay nor forces updates.
   const showUpdateDelay =
+    !isWindowsUserAgent() &&
     !updatesDisabledByTeam &&
     (automaticUpdateMode !== 'off' ||
       teamDelayDays !== undefined ||

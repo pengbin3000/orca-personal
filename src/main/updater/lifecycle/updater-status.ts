@@ -14,6 +14,10 @@ export abstract class UpdaterStatus extends BaseUpdaterState {
   }
 
   protected getEffectiveAutomaticUpdateMode(): AutomaticUpdateMode {
+    // The official app shares these settings. Keep the override local to this executable.
+    if (app.getName?.() === 'Orca Personal') {
+      return 'off'
+    }
     const team = this.getTeamUpdatePolicy?.()
     const currentVersion = app.getVersion()
     if (isTeamUpdatesDisabled(team, currentVersion)) {

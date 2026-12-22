@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
+import { isWindowsUserAgent } from '@/app-shell/platform/user-agent-platform'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { getOrcaCloudTeamCapabilities } from '../../../../../shared/orca-profiles/orca-cloud-team-policy'
 import {
@@ -53,7 +54,8 @@ export function AutomaticUpdatesSetting({
   }
 
   const modeDescription = getAutomaticUpdateModeDescription(effectiveMode, t)
-  const locked = teamDisabled || teamForced
+  const personal = isWindowsUserAgent()
+  const locked = personal || teamDisabled || teamForced
 
   return (
     <SearchableSetting
@@ -68,7 +70,11 @@ export function AutomaticUpdatesSetting({
         description={locked ? undefined : modeDescription}
         descriptionId={descriptionId}
         control={
-          teamDisabled ? (
+          personal ? (
+            <span className="text-settings-detail font-medium text-muted-foreground">
+              {t('settings.automaticUpdates.personalOff', 'Off in Orca Personal')}
+            </span>
+          ) : teamDisabled ? (
             <span className="text-settings-detail font-medium text-muted-foreground">
               {t('settings.automaticUpdates.teamDisabled', 'Disabled by your team')}
             </span>

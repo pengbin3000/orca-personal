@@ -29,7 +29,11 @@ const { autoUpdater, nativeUpdater, fetchNudge, fetchNewerReleaseTagsWithReadine
   })
 
 vi.mock('electron', () => ({
-  app: Object.assign(new EventEmitter(), { isPackaged: true, getVersion: () => '1.0.0' }),
+  app: Object.assign(new EventEmitter(), {
+    isPackaged: true,
+    getVersion: () => '1.0.0',
+    getName: () => 'Orca'
+  }),
   session: { fromPartition },
   autoUpdater: nativeUpdater,
   powerMonitor: new EventEmitter()
@@ -120,6 +124,17 @@ describe('updater off/team-disable cancellation and rollout-flags polling', () =
 
     expect(fromPartition).toHaveBeenCalledTimes(launches)
     expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(launches)
+  })
+
+  it('keeps Personal off when the shared profile allows automatic installation', async () => {
+    const { app } = await import('electron')
+    vi.spyOn(app, 'getName').mockReturnValue('Orca Personal')
+    updater.setupAutoUpdater(null, { getAutomaticUpdateMode: () => 'auto' })
+    updater.applyAutomaticUpdatesSetting()
+    updater.checkForUpdates()
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000)
+    expect(fetchNewerReleaseTagsWithReadiness).not.toHaveBeenCalled()
+    expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled()
   })
 
   it('keeps polling nudge.json for rollout flags when updates are off without launching checks', async () => {
