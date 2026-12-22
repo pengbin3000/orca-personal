@@ -26,10 +26,15 @@ const version = tag.slice(1)
 const current = JSON.parse(readFileSync('package.json', 'utf8')).version
 assert(/^v\d+\.\d+\.\d+$/.test(tag) && /^\d+\.\d+\.\d+$/.test(current))
 assert(!latest.draft && !latest.prerelease)
-// The installer and project sidebar shipped as two additional Personal releases on v1.4.314.
-const [major, minor, patch] = version.split('.')
-const personal = `${major}.${minor}.${Number(patch) + 2}`
-const release = `personal-v${personal}`
+const latestPersonal = JSON.parse(api(`repos/${repo}/releases/latest`))
+const previous = latestPersonal.tag_name.match(/^personal-v(\d+\.\d+\.\d+)$/)?.[1]
+assert(previous && /^[0-9a-f]{40}$/.test(latestPersonal.target_commitish))
+const [major, minor, patch] = version.split('.').map(Number)
+const [prevMajor, prevMinor, prevPatch] = previous.split('.').map(Number)
+const personal =
+  major === prevMajor && minor === prevMinor
+    ? `${major}.${minor}.${Math.max(patch, prevPatch + 1)}`
+    : version
 if (current !== version) {
   const difference = version
     .split('.')
@@ -104,14 +109,8 @@ if (current !== version) {
     throw error
   }
 } else {
-  const published = api(
-    '--paginate',
-    `repos/${repo}/releases?per_page=100`,
-    '--jq',
-    '.[] | select(.draft == false) | .tag_name'
-  )
-  if (published.split('\n').includes(release)) {
-    console.log('Already released', release)
+  if (latestPersonal.target_commitish === git('rev-parse', 'HEAD')) {
+    console.log('No changes since', latestPersonal.tag_name)
     process.exit(0)
   }
   appendFileSync(output, `sha=${git('rev-parse', 'HEAD')}\n`)
@@ -120,5 +119,5 @@ const installer = latest.assets.find((a) => a.name === 'orca-windows-setup.exe')
 assert(/^sha256:[a-f0-9]{64}$/.test(installer?.digest))
 appendFileSync(
   output,
-  `upstream=${version}\nversion=${personal}\ndigest=${installer.digest.slice(7)}\n`
+  `previous=${previous}\nupstream=${version}\nversion=${personal}\ndigest=${installer.digest.slice(7)}\n`
 )

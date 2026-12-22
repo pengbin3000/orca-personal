@@ -1,6 +1,9 @@
 import { Minus } from 'lucide-react'
 import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
-import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel'
+import {
+  personalRepository,
+  getReleaseNotesUrlForVersion
+} from '../../../../../shared/updater/release-channel'
 import { UPDATER_FAILURE_COPY } from '../../../../../shared/updater/updater-failure-copy'
 import { Button } from '../../ui/button'
 import { Progress } from '../../ui/progress'
@@ -44,7 +47,8 @@ export function UpdateDownloadingContent({
       <div className="flex items-start justify-between gap-2">
         {release ? (
           <h3 className="text-sm font-semibold">
-            {t('auto.components.UpdateCard.f58b5c57a6', 'New:')} {release.title}
+            {!personalRepository && t('auto.components.UpdateCard.f58b5c57a6', 'New:')}{' '}
+            {release.title}
           </h3>
         ) : (
           <h3 className="text-sm font-semibold">
@@ -79,12 +83,16 @@ export function UpdateDownloadingContent({
           />
         </div>
       )}
-      <p className="text-sm text-muted-foreground">
+      <p className="whitespace-pre-line text-sm text-muted-foreground">
         {release
           ? release.description
-          : t('auto.components.UpdateCard.93794ea932', 'Orca v{{value0}} is downloading.', {
-              value0: version
-            })}
+          : personalRepository
+            ? t('updates.personal.downloading', 'Orca Personal v{{version}} is downloading.', {
+                version
+              })
+            : t('auto.components.UpdateCard.93794ea932', 'Orca v{{value0}} is downloading.', {
+                value0: version
+              })}
       </p>
       {showReleaseNotes && releaseNotesUrl && (
         <button
@@ -156,11 +164,17 @@ export function UpdateReadyToInstallContent({
                 'Your team requires Orca {{version}}. Restart to update.',
                 { version }
               )
-            : t(
-                'auto.components.UpdateCard.6714206e5a',
-                "Orca v{{value0}} is downloaded. Restart when you're ready.",
-                { value0: version }
-              )}
+            : personalRepository
+              ? t(
+                  'updates.personal.downloaded',
+                  'Orca Personal v{{version}} downloaded. Restart to update.',
+                  { version }
+                )
+              : t(
+                  'auto.components.UpdateCard.6714206e5a',
+                  "Orca v{{value0}} is downloaded. Restart when you're ready.",
+                  { value0: version }
+                )}
       </p>
       {automaticInstallHeld && (
         <p className="text-xs text-muted-foreground">

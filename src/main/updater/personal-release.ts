@@ -1,3 +1,5 @@
+import { getReleaseNotesUrlForVersion } from '../../shared/updater/release-channel'
+import type { ChangelogData } from '../../shared/updater/update-status-types'
 import { app } from 'electron'
 import { verify } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
@@ -60,4 +62,32 @@ export function personalReleaseError(info: UpdateInfo): string | null {
     return 'Orca Personal update signature rejected'
   }
   return null
+}
+
+export function personalChangelog(info: UpdateInfo, source = channel): ChangelogData | null {
+  if (!source) {
+    return null
+  }
+  const releaseNotesUrl = getReleaseNotesUrlForVersion(info.version, source.repository)
+  const notes = info.releaseNotes
+  // Keep older installers compatible by signing the summary separately from the executable.
+  const verified =
+    typeof notes === 'string' &&
+    notes.length <= 1200 &&
+    'notesSignature' in info &&
+    typeof info.notesSignature === 'string' &&
+    verify(
+      null,
+      Buffer.from([source.repository, info.version, info.sha512, notes].join('\n')),
+      source.publicKey,
+      Buffer.from(info.notesSignature, 'base64')
+    )
+  return {
+    release: {
+      title: `Orca Personal v${info.version}`,
+      description: verified ? notes : '',
+      releaseNotesUrl
+    },
+    releasesBehind: null
+  }
 }
