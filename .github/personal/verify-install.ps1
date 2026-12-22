@@ -25,7 +25,7 @@ function Get-OfficialState {
 
 function Assert-PersonalInstall {
   if ((Get-ItemProperty $key).InstallLocation -ne $personal) { throw 'Personal registered an unexpected directory' }
-  if (!(Test-Path "$personal\Uninstall Orca.exe")) { throw 'Missing Personal uninstaller' }
+  if (!(Test-Path "$personal\Uninstall Orca Personal.exe")) { throw 'Missing Personal uninstaller' }
   if ((Get-Item "$personal\Orca.exe").VersionInfo.ProductVersion -ne $env:VERSION) { throw 'Wrong personal version' }
   if ((Get-OfficialState) -ne $before) { throw 'Official files changed' }
 }
@@ -53,7 +53,7 @@ Invoke-OrcaSetup $setup "/S --updated /D=$personal"
 Assert-PersonalInstall
 Write-Output 'Both updater invocations left official binaries and registration intact.'
 
-Invoke-OrcaSetup "$personal\Uninstall Orca.exe" '/S'
+Invoke-OrcaSetup "$personal\Uninstall Orca Personal.exe" '/S'
 if ((Test-Path $key) -or (Test-Path "$personal\Orca.exe")) { throw 'Uninstall did not complete' }
 Invoke-OrcaSetup $setup '/S'
 Assert-PersonalInstall
