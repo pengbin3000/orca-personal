@@ -31,7 +31,7 @@ import { readOneHopState, writeOneHopState } from './trigger'
 export async function runWindowsBridgeOneHopStartup(
   originVersion: string
 ): Promise<'installing' | 'continue'> {
-  if (app.getName() === 'Orca Personal') {
+  if (app.getName?.() === 'Orca Personal') {
     return 'continue'
   }
   try {
