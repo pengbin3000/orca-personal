@@ -1,4 +1,3 @@
-import { personalFeed } from '../personal-release'
 import { app } from 'electron'
 import { loadElectronAutoUpdater, type ElectronAutoUpdater } from '../electron-updater-loader'
 import { statusesEqual } from '../releases/updater-fallback'
@@ -17,7 +16,7 @@ export abstract class UpdaterStatus extends BaseUpdaterState {
   protected getEffectiveAutomaticUpdateMode(): AutomaticUpdateMode {
     // The official app shares these settings. Keep the override local to this executable.
     if (app.getName?.() === 'Orca Personal') {
-      return personalFeed() ? 'notify' : 'off'
+      return 'off'
     }
     const team = this.getTeamUpdatePolicy?.()
     const currentVersion = app.getVersion()

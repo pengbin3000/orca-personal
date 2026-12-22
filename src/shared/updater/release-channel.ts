@@ -165,6 +165,12 @@ declare const ORCA_PERSONAL_REPOSITORY: string | null
 export const personalRepository =
   typeof ORCA_PERSONAL_REPOSITORY === 'string' ? ORCA_PERSONAL_REPOSITORY : null
 
+/** Hourly and adhoc releases publish no server build, so a server can only install stable or RC versions. */
+export function publishesServerBuild(version: string): boolean {
+  const channel = getVersionChannel(version)
+  return channel !== null && !hasDedicatedReleaseRepo(channel)
+}
+
 /** Dev tags need their publishing repo or links 404. Missing versions use the releases list; latest can fail during GitHub API degradation. */
 export function getReleaseNotesUrlForVersion(
   version: string | null,
