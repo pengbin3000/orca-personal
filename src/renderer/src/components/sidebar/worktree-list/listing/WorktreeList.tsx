@@ -399,7 +399,9 @@ const WorktreeList = React.memo(function WorktreeList({
       />
     </ProjectOrderPreview>
   )
-  return <ProjectChatContext.Provider value={chats.summaries}>{content}</ProjectChatContext.Provider>
+  return (
+    <ProjectChatContext.Provider value={chats.summaries}>{content}</ProjectChatContext.Provider>
+  )
 })
 
 export default WorktreeList
