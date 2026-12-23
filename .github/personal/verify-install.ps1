@@ -26,7 +26,11 @@ function Get-OfficialState {
 function Assert-PersonalInstall {
   if ((Get-ItemProperty $key).InstallLocation -ne $personal) { throw 'Personal registered an unexpected directory' }
   if (!(Test-Path "$personal\Uninstall Orca Personal.exe")) { throw 'Missing Personal uninstaller' }
-  if ((Get-Item "$personal\Orca.exe").VersionInfo.ProductVersion -ne $env:VERSION) { throw 'Wrong personal version' }
+  if ((Get-Item "$personal\Orca Personal.exe").VersionInfo.ProductVersion -ne $env:VERSION) { throw 'Wrong personal version' }
+  $channel = Get-Content "$personal\resources\personal-channel.json" -Raw | ConvertFrom-Json
+  $feed = Get-Content "$personal\resources\app-update.yml" -Raw | ConvertFrom-Json
+  if ($channel.repository -ne $env:GITHUB_REPOSITORY -or $channel.publicKey -cne $env:PERSONAL_PUBLIC_KEY) { throw 'Wrong Personal channel or key' }
+  if ($feed.url -ne "https://github.com/$env:GITHUB_REPOSITORY/releases/latest/download" -or $feed.channel -ne 'stable' -or $feed.updaterCacheDirName -ne 'orca-personal-updater') { throw 'Wrong Personal update feed' }
   if ((Get-OfficialState) -ne $before) { throw 'Official files changed' }
 }
 
@@ -54,7 +58,7 @@ Assert-PersonalInstall
 Write-Output 'Both updater invocations left official binaries and registration intact.'
 
 Invoke-OrcaSetup "$personal\Uninstall Orca Personal.exe" '/S'
-if ((Test-Path $key) -or (Test-Path "$personal\Orca.exe")) { throw 'Uninstall did not complete' }
+if ((Test-Path $key) -or (Test-Path "$personal\Orca Personal.exe")) { throw 'Uninstall did not complete' }
 Invoke-OrcaSetup $setup '/S'
 Assert-PersonalInstall
 Write-Output 'Uninstall and clean reinstall passed.'

@@ -3,7 +3,8 @@ import path from 'node:path'
 import type { AppIdentity } from '../../../shared/app-lifecycle/identity/app-identity'
 
 const BASE_APP_NAME = process.platform === 'win32' ? 'Orca Personal' : 'Orca'
-const BASE_APP_USER_MODEL_ID = 'com.stablyai.orca'
+const BASE_APP_USER_MODEL_ID =
+  process.platform === 'win32' ? 'local.orca.personal' : 'com.stablyai.orca'
 const MAX_LABEL_LENGTH = 80
 
 export type DevInstanceIdentity = AppIdentity & {

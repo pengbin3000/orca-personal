@@ -1,3 +1,4 @@
+import { personalFeed } from '../personal-release'
 import { app } from 'electron'
 import { holdForDaemonProtocol } from './updater-daemon-protocol-hold'
 import { getReleaseDownloadUrl } from './updater-release-readiness'
@@ -112,6 +113,14 @@ export abstract class UpdaterReleaseFeed extends UpdaterInstallExecution {
   protected async pinDefaultReleaseFeed(
     variant: UpdateCheckVariant = 'default'
   ): Promise<'ready' | 'not-available'> {
+    if (app.getName?.() === 'Orca Personal') {
+      const feed = personalFeed()
+      if (!feed) {
+        return 'not-available'
+      }
+      this.pinTeamApprovedReleaseFeed(feed, this.getTeamUpdatePolicy?.(), [])
+      return 'ready'
+    }
     const attemptId = this.activeUpdateCheckAttemptId
     // Pin the concrete tag because latest/download can move between check and download; stable checks exclude prereleases.
     const currentVersion = app.getVersion()
