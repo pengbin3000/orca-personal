@@ -42,7 +42,11 @@ import {
 } from '../metadata/worktree-card-meta-items'
 import { WorktreeHostContextBadge } from '../host/WorktreeHostContextBadge'
 import { WorktreeTitleInlineRename } from '../identity/WorktreeTitleInlineRename'
-import { useWorktreeCardRolledUpUnread } from '../surface/worktree-card-title-status'
+import {
+  useWorktreeCardRolledUpUnread,
+  useWorktreeCardTitleStatus
+} from '../surface/worktree-card-title-status'
+import { WorktreeCardLineEnd, worktreeLineMark } from '../surface/WorktreeCardLineEnd'
 import { WorktreeCardTitleStatus } from '../surface/worktree-card-title-status-row'
 import { ReviewIcon } from '@/components/github/review-status-icon'
 import { getReviewStatusLabel, STALE_REVIEW_SHIMMER } from '../review/worktree-review-presentation'
@@ -77,28 +81,34 @@ function CardTitle({
   const isWindowMarker = Boolean(card.windowMarkerOwnerKey || card.windowMarkerLabel)
   // Bold and the unread dot are one signal: any unread the card speaks for, its own or a hidden one.
   const rolledUpUnread = useWorktreeCardRolledUpUnread()
+  const unread = !isWindowMarker && (card.showUnreadEmphasis || rolledUpUnread)
+  const quietLine = worktreeLineMark(useWorktreeCardTitleStatus()) === null && card.compactLine
   return (
-    <>
-      {!isWindowMarker && (
-        <CompletionCount worktreeId={card.worktree.id} hostId={card.worktree.hostId} />
+    <WorktreeTitleInlineRename
+      displayName={card.visibleCardTitle}
+      renameFrom={card.lineTask ? card.worktree.displayName : undefined}
+      disabled={card.isDeleting || affiliateListMode}
+      showUnreadEmphasis={unread}
+      dimReadTitle={!isWindowMarker && props.dimWhenRead === true && !card.isActiveSurface}
+      className={cn(
+        card.compactLine ? 'text-xs leading-5' : 'text-[13px] leading-5',
+        quietLine && !unread && !card.isActiveSurface && 'text-muted-foreground'
       )}
-      <WorktreeTitleInlineRename
-        displayName={card.visibleCardTitle}
-        disabled={card.isDeleting || affiliateListMode}
-        showUnreadEmphasis={!isWindowMarker && (card.showUnreadEmphasis || rolledUpUnread)}
-        dimReadTitle={!isWindowMarker && props.dimWhenRead === true && !card.isActiveSurface}
-        className="text-[13px] leading-5"
-        editingClassName="flex-1"
-        titleWrapper={props.tooltip === false ? withoutTitleTooltip : undefined}
-        onEditingChange={affiliateListMode ? undefined : card.setTitleRenaming}
-        onRename={card.handleRenameTitle}
-        beginEditing={!affiliateListMode && card.shouldBeginRename}
-        onBeginEditingConsumed={
-          affiliateListMode ? undefined : () => card.setRenamingWorktreeId(null)
-        }
-      />
-    </>
+      editingClassName="flex-1"
+      titleWrapper={props.tooltip === false ? withoutTitleTooltip : undefined}
+      onEditingChange={affiliateListMode ? undefined : card.setTitleRenaming}
+      onRename={card.handleRenameTitle}
+      beginEditing={!affiliateListMode && card.shouldBeginRename}
+      onBeginEditingConsumed={
+        affiliateListMode ? undefined : () => card.setRenamingWorktreeId(null)
+      }
+    />
   )
+}
+
+function CardLineEnd({ card }: { card: Card }): React.JSX.Element | null {
+  const status = useWorktreeCardTitleStatus()
+  return status ? <WorktreeCardLineEnd card={card} status={status} /> : null
 }
 
 function sshControl(props: Readonly<Record<string, unknown>>, card: Card): React.ReactNode {
@@ -260,6 +270,9 @@ function CardTitlePrSlot({
 export const CARD_IDENTITY_PARTS = {
   Title: part(['dimWhenRead', 'tooltip'], (props, _children, card) => (
     <>
+      {!card.windowMarkerOwnerKey && !card.windowMarkerLabel && (
+        <CompletionCount worktreeId={card.worktree.id} hostId={card.worktree.hostId} />
+      )}
       <CardTitle props={props} card={card} />
       {card.pinnedFolderGroupName &&
         !card.titleRenaming &&
@@ -272,7 +285,9 @@ export const CARD_IDENTITY_PARTS = {
         )}
     </>
   )),
-  TitleStatus: part([], () => <WorktreeCardTitleStatus />),
+  TitleStatus: part([], (_props, _children, card) =>
+    card.compactLine ? <CardLineEnd card={card} /> : <WorktreeCardTitleStatus />
+  ),
   TitlePrSlot: part(['hasHoverDetails', 'flushEnd'], (props, _children, card) => (
     <CardTitlePrSlot
       card={card}
