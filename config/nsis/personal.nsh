@@ -2,6 +2,8 @@
   !error "The installer directory must be independent of Orca"
 !endif
 
+!include "${__FILEDIR__}\orca-process-check.nsh"
+
 ; Validate before electron-builder runs any previous uninstaller or writes application files.
 !macro checkPersonalDirectory
   StrCpy $R6 "$LOCALAPPDATA\Programs\OrcaPersonal"
