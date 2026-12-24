@@ -46,8 +46,8 @@ import {
   useWorktreeCardRolledUpUnread,
   useWorktreeCardTitleStatus
 } from '../surface/worktree-card-title-status'
-import { WorktreeCardLineAgent } from '../surface/WorktreeCardLineAgent'
-import { WorktreeCardLineEnd, worktreeLineMark } from '../surface/WorktreeCardLineEnd'
+import { worktreeLineMark } from '../surface/WorktreeCardLineEnd'
+import { CardLineAgent, CardLineEnd } from './card-line-parts'
 import { WorktreeCardTitleStatus } from '../surface/worktree-card-title-status-row'
 import { ReviewIcon } from '@/components/github/review-status-icon'
 import { getReviewStatusLabel, STALE_REVIEW_SHIMMER } from '../review/worktree-review-presentation'
@@ -105,16 +105,6 @@ function CardTitle({
       }
     />
   )
-}
-
-function CardLineAgent({ card }: { card: Card }): React.JSX.Element | null {
-  const status = useWorktreeCardTitleStatus()
-  return status ? <WorktreeCardLineAgent card={card} status={status} /> : null
-}
-
-function CardLineEnd({ card }: { card: Card }): React.JSX.Element | null {
-  const status = useWorktreeCardTitleStatus()
-  return status ? <WorktreeCardLineEnd card={card} status={status} /> : null
 }
 
 function sshControl(props: Readonly<Record<string, unknown>>, card: Card): React.ReactNode {
