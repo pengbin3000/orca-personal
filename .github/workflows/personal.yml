@@ -23,6 +23,8 @@ jobs:
       digest: ${{ steps.merge.outputs.digest }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          token: ${{ secrets.PERSONAL_WORKFLOW_TOKEN || github.token }}
       - id: merge
         env:
           GH_TOKEN: ${{ github.token }}
@@ -69,8 +71,9 @@ jobs:
       - run: node node_modules/electron/install.js
       - run: node config/scripts/workspace-package-build/build-workspace-packages.mjs
       - run: node config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs --project=config/tsconfig.node.json --project=config/tsconfig.tc.web.json
-      - run: node_modules/.bin/vitest.cmd run --config config/vitest.config.ts src/main/updater/windows-bridge-onehop/windows-bridge-onehop.test.ts src/main/startup/windows-startup/windows-app-data-path.test.ts src/main/updater/personal-release.test.ts src/main/updater/lifecycle/windows-update-install-directory.test.ts --maxWorkers=2
+      - run: node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts src/main/updater/releases/updater-daemon-protocol-guard.test.ts src/main/updater/windows-bridge-onehop/windows-bridge-onehop.test.ts src/main/startup/windows-startup/windows-app-data-path.test.ts src/main/updater/personal-release.test.ts src/main/updater/lifecycle/windows-update-install-directory.test.ts --maxWorkers=2
       - run: node config/scripts/desktop-build/execution/run-electron-vite-build.mjs
+      - run: node config/scripts/native-build/windows/build-windows-cli-launcher.mjs
       - run: node config/scripts/desktop-build/package-personal.mjs "$env:RUNNER_TEMP/upstream/resources"
       - run: node_modules/.bin/electron-builder.cmd --config config/personal-builder.cjs --prepackaged "dist/Orca-Personal-$env:VERSION-win-x64" --win nsis --x64 --publish never
       - name: Verify Personal install and update isolation

@@ -20,7 +20,7 @@ const MAX_MANIFEST_PROBE_CANDIDATES = 6
 const ABANDONED_RELEASE_AGE_MS = 24 * 60 * 60 * 1000
 
 export function normalizeTagToVersion(tag: string): string {
-  return tag.replace(/^v/i, '')
+  return tag.replace(/^(?:personal-)?v/i, '')
 }
 
 type ReleaseFeedTag = DatedReleaseTag
@@ -39,6 +39,8 @@ export function isPerfPrereleaseTag(tag: string): boolean {
 
 // Concrete tags keep manifests and downloaded assets on the same release.
 export type FetchNewerReleaseTagOptions = {
+  /** A separate repository must not fall back to official Atom or REST history. */
+  releaseTags?: DatedReleaseTag[]
   includePrerelease?: boolean
   releaseFilter?: 'perf'
   /** User update delay: only releases public at least this long are offered. */
@@ -94,7 +96,7 @@ export async function fetchNewerReleaseTagsWithReadiness(
   if (maxTags <= 0) {
     return { tags: [], state: 'no-newer' }
   }
-  const tags = await fetchReleaseFeedTags(signal)
+  const tags = options.releaseTags ?? (await fetchReleaseFeedTags(signal))
   if (!tags || signal?.aborted) {
     return { tags: [], state: 'unavailable', unavailableReason: 'feed' }
   }
@@ -115,7 +117,7 @@ export async function fetchNewerReleaseTagsWithReadiness(
   }
   const channelCandidates = candidates(tags)
   if (!options.minReleaseAgeMs || options.minReleaseAgeMs <= 0) {
-    if (channelCandidates.length || !minimum) {
+    if (options.releaseTags || channelCandidates.length || !minimum) {
       return resolveNewerReleaseTags(channelCandidates, currentVersion, maxTags, resolveOptions)
     }
     const older = await fetchOlderReleaseTagsWithStatus(
@@ -151,7 +153,7 @@ export async function fetchNewerReleaseTagsWithReadiness(
       candidates(list).some(({ version }) => compareVersions(version, minimum) === 0))
   // Atom keeps only ~10 entries, so an aged-out release may predate it.
   // Judge REST pages through the merge so Atom's later `updated` time wins, as it does below.
-  const needsOlderTags = !settlesDelay(tags)
+  const needsOlderTags = !options.releaseTags && !settlesDelay(tags)
   const olderResult = needsOlderTags
     ? await fetchOlderReleaseTagsWithStatus(
         (older) => settlesDelay(mergeDatedReleaseTags(tags, older)),

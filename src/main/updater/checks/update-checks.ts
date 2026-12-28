@@ -143,7 +143,7 @@ export class UpdateChecks {
 
   checkFromMenu(options?: UpdateCheckOptions): void {
     if (app.getName?.() === 'Orca Personal') {
-      options = undefined
+      options = { ignoreUpdateDelay: options?.ignoreUpdateDelay }
     }
     const {
       settings,

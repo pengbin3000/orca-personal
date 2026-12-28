@@ -6,12 +6,14 @@ import type { UpdateCheckVariant } from '../lifecycle/updater-types'
 import { createPrereleaseFallbackContext } from './updater-fallback'
 import { fetchLatestStableReleaseTag } from './updater-latest-stable-release'
 import { fetchNewerReleaseTagsWithReadiness } from './updater-prerelease-feed'
-import { toDelayedUpdate } from './updater-release-delay'
+import { toDatedReleaseTag, toDelayedUpdate } from './updater-release-delay'
 import { releaseSelectionPolicy, type TeamUpdatePolicy } from './updater-release-policy'
+import { listReleaseBuilds } from './updater-release-builds'
 import { getReleaseDownloadUrl } from './updater-release-readiness'
 
 export type ResolveDefaultReleaseFeedParams = {
   currentVersion: string
+  personalRepo?: string
   team: TeamUpdatePolicy | undefined
   variant?: UpdateCheckVariant
   includePrerelease: boolean
@@ -69,6 +71,11 @@ export async function resolveDefaultReleaseFeed(
     includePrerelease ? 2 : 1,
     {
       includePrerelease,
+      releaseTags: params.personalRepo
+        ? (
+            await listReleaseBuilds('stable', process.platform, process.arch, params.personalRepo)
+          ).map(toDatedReleaseTag)
+        : undefined,
       ...(isPerfCheck ? { releaseFilter: 'perf' as const } : {}),
       ...(minimumVersion ? { minimumVersion } : {}),
       ...(delayDays > 0 ? { minReleaseAgeMs: updateDelayDaysToMs(delayDays), now } : {}),
@@ -146,7 +153,8 @@ export async function resolveDefaultReleaseFeed(
       'Unable to find latest version on GitHub'
     )
   }
-  if (isPerfCheck || minimumVersion) {
+  // A Personal check must never fall back to the official latest release.
+  if (isPerfCheck || minimumVersion || params.personalRepo) {
     if (releaseTagsResult.state === 'no-newer') {
       console.info(
         `[updater] matching release not found: current=${params.currentVersion} includePrerelease=${includePrerelease}`

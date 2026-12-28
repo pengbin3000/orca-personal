@@ -40,6 +40,8 @@ Invoke-OrcaSetup $setup "/S /D=$official" 73
 Invoke-OrcaSetup $setup '/S'
 Assert-PersonalInstall
 Write-Output 'Default installation isolated. Explicit official destination rejected.'
+$cliVersion = & "$personal\resources\bin\orca.exe" --version
+if ($LASTEXITCODE -ne 0 -or $cliVersion -ne $env:VERSION -or (Test-Path "$personal\Orca.exe")) { throw 'Personal CLI launch failed or required an alias' }
 
 Set-ItemProperty -LiteralPath $key -Name InstallLocation -Value $official
 try {

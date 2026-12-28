@@ -1,4 +1,7 @@
 import { EventEmitter } from 'node:events'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { mainHttpFetchMock, netRequestMock } = vi.hoisted(() => ({
@@ -6,7 +9,10 @@ const { mainHttpFetchMock, netRequestMock } = vi.hoisted(() => ({
   netRequestMock: vi.fn()
 }))
 
-vi.mock('electron', () => ({ net: { request: netRequestMock } }))
+vi.mock('electron', () => ({
+  app: { getName: () => 'Orca Personal' },
+  net: { request: netRequestMock }
+}))
 vi.mock('../../network/http-client', () => ({
   getMainHttpClient: () => ({ fetch: mainHttpFetchMock, proxySession: () => null })
 }))
@@ -164,4 +170,70 @@ describe.each(LEGS)('daemon protocol guard on $platform $arch', ({ platform, arc
       })
     ).resolves.toEqual({ tags: ['v1.4.281'], state: 'ready' })
   })
+})
+
+it('uses only published Personal tags for delayed checks and one-off bypasses', async () => {
+  vi.resetModules()
+  const resources = mkdtempSync(join(tmpdir(), 'personal-channel-'))
+  const prior = process.resourcesPath
+  try {
+    setPlatform('win32', 'x64')
+    const personalRepo = 'owner/orca-personal'
+    writeFileSync(
+      join(resources, 'personal-channel.json'),
+      JSON.stringify({ repository: personalRepo, publicKey: 'fixture' })
+    )
+    Object.defineProperty(process, 'resourcesPath', { value: resources, configurable: true })
+    const { loadPersonalChannel } = await import('../personal-release')
+    await loadPersonalChannel()
+    const { resolveDefaultReleaseFeed } = await import('./resolve-default-release-feed')
+    const base = 'https://github.com/owner/orca-personal/releases/download/personal-v1.4.326'
+    serveReleases([], 'stable.yml', 'v1.4.999')
+    mainHttpFetchMock.mockImplementation(async (url: string) => {
+      if (url.startsWith('https://api.github.com/repos/owner/orca-personal/releases?')) {
+        const entry = { published_at: '2099-01-01T00:00:00Z', assets: [{ name: 'stable.yml' }] }
+        return Response.json([
+          { ...entry, tag_name: 'v1.4.999' },
+          { ...entry, tag_name: 'personal-v1.4.327', draft: true },
+          { ...entry, tag_name: 'personal-v1.4.326' }
+        ])
+      }
+      if (url === `${base}/stable.yml`) {
+        return new Response(
+          manifestYaml('1.4.326', 999).replaceAll(
+            'orca-installer.bin',
+            'Orca-Personal-1.4.326-x64.exe'
+          )
+        )
+      }
+      throw new Error('Unexpected update source')
+    })
+    const params = {
+      personalRepo,
+      currentVersion: '1.4.324',
+      team: undefined,
+      includePrerelease: false,
+      memberChannel: null,
+      ignoreDelay: false,
+      getUpdateDelayDays: () => 3
+    }
+    await expect(resolveDefaultReleaseFeed(params)).resolves.toMatchObject({
+      kind: 'not-available',
+      delayedUpdate: { version: '1.4.326', delayDays: 3 }
+    })
+    await expect(
+      resolveDefaultReleaseFeed({ ...params, ignoreDelay: true })
+    ).resolves.toMatchObject({
+      kind: 'ready',
+      url: base,
+      tags: ['personal-v1.4.326']
+    })
+    await expect(
+      resolveDefaultReleaseFeed({ ...params, currentVersion: '1.4.326', ignoreDelay: true })
+    ).resolves.toMatchObject({ kind: 'not-available' })
+  } finally {
+    Object.defineProperty(process, 'resourcesPath', { value: prior, configurable: true })
+    setPlatform(ORIGINAL_PLATFORM, ORIGINAL_ARCH)
+    rmSync(resources, { recursive: true, force: true })
+  }
 })

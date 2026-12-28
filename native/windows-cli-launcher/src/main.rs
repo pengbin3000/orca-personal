@@ -52,10 +52,15 @@ fn main() {
         ))
     };
 
-    let electron_path = app_directory.join("Orca.exe");
+    let executable = if resources_directory.join("personal-channel.json").is_file() {
+        "Orca Personal.exe"
+    } else {
+        "Orca.exe"
+    };
+    let electron_path = app_directory.join(executable);
     if !electron_path.is_file() {
         fail(&format!(
-            "Unable to locate Orca.exe next to \"{}\"",
+            "Unable to locate {executable} next to \"{}\"",
             resources_directory.display()
         ));
     }
