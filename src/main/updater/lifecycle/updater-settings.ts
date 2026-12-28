@@ -97,9 +97,6 @@ export class UpdaterSettings {
     if (isTeamUpdatesDisabled(team, currentVersion)) {
       return 'off'
     }
-    if (app.getName?.() === 'Orca Personal') {
-      return 'notify'
-    }
     const localMode =
       this.source.getAutomaticUpdateMode?.() ??
       (this.source.getAutomaticUpdates?.() ? 'auto' : 'notify')
