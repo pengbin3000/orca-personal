@@ -235,7 +235,9 @@ export class UpdaterSetup {
     }
     // Implicit quit install requires interactive mode and an explicit non-root/AppImage marker; serve requires handoff.
     quitTimeInstall.setSupported(
-      settings.installMode === 'interactive' && getLinuxPackageType() === 'non-root'
+      !personalFeed() &&
+        settings.installMode === 'interactive' &&
+        getLinuxPackageType() === 'non-root'
     )
     autoUpdater.autoInstallOnAppQuit = false
     quitTimeInstall.applyTeamPolicy()

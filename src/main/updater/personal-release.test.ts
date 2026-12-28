@@ -7,12 +7,15 @@ vi.mock('electron', () => ({
   app: { getName: () => 'Orca Personal', getVersion: () => '1.4.322' }
 }))
 
-it('keeps Personal background updates off even with a shared automatic profile', () => {
-  const settings = new UpdaterSettings()
-  settings.connect({ getAutomaticUpdateMode: () => 'auto' })
-  expect(settings.areBackgroundChecksEnabled()).toBe(false)
-  expect(settings.isAutomaticDownloadAndInstallEnabled()).toBe(false)
-})
+it.each(['off', 'notify', 'auto'] as const)(
+  'checks and notifies without auto-installing when the shared profile is %s',
+  (mode) => {
+    const settings = new UpdaterSettings()
+    settings.connect({ getAutomaticUpdateMode: () => mode })
+    expect(settings.areBackgroundChecksEnabled()).toBe(true)
+    expect(settings.isAutomaticDownloadAndInstallEnabled()).toBe(false)
+  }
+)
 
 it('binds the installer to the personal signing key, version and repository', () => {
   const keys = generateKeyPairSync('ed25519')

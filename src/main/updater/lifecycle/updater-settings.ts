@@ -92,13 +92,13 @@ export class UpdaterSettings {
   }
 
   private effectiveMode(): AutomaticUpdateMode {
-    if (app.getName?.() === 'Orca Personal') {
-      return 'off'
-    }
     const team = this.teamPolicy()
     const currentVersion = app.getVersion()
     if (isTeamUpdatesDisabled(team, currentVersion)) {
       return 'off'
+    }
+    if (app.getName?.() === 'Orca Personal') {
+      return 'notify'
     }
     const localMode =
       this.source.getAutomaticUpdateMode?.() ??
