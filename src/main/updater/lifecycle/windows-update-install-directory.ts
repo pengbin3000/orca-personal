@@ -2,11 +2,13 @@ import { readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { win32 } from 'node:path'
 
-const PERSONAL_EXE = 'Orca Personal.exe'
+const UNINSTALLER_NAME = 'Uninstall Orca.exe'
 const INSTALL_DIRECTORIES = new Set(['locales', 'resources'])
 // Exact names for Electron's non-binary top-level files: a broad .txt/.json/.html/.log match would
 // let user documents pass, and the next RMDir /r of InstallLocation would delete them.
 const INSTALL_FILES = new Set([
+  'orca.exe',
+  UNINSTALLER_NAME.toLowerCase(),
   'icudtl.dat',
   'license.electron.txt',
   'licenses.chromium.html',
@@ -19,26 +21,20 @@ const INSTALL_RUNTIME_BINARY = /\.(?:dll|pak)$/i
 
 // The pinned folder becomes InstallLocation, which later updates and uninstalls wipe with RMDir /r;
 // pin only a folder holding nothing but an installed Orca layout so no unrelated files are ever deleted.
-function isDedicatedOrcaInstallDirectory(directory: string, personal: boolean): boolean {
+function isDedicatedOrcaInstallDirectory(directory: string): boolean {
   if (win32.parse(directory).root === directory) {
     return false
   }
   try {
     const entries = readdirSync(directory, { withFileTypes: true })
-    const executable = personal ? PERSONAL_EXE : 'Orca.exe'
-    const uninstaller = `Uninstall ${executable}`
-    if (!entries.some((entry) => entry.isFile() && entry.name === uninstaller)) {
+    if (!entries.some((entry) => entry.isFile() && entry.name === UNINSTALLER_NAME)) {
       return false
     }
     return entries.every((entry) =>
       entry.isDirectory()
         ? INSTALL_DIRECTORIES.has(entry.name.toLowerCase())
         : entry.isFile() &&
-          (entry.name === executable ||
-            entry.name === uninstaller ||
-            (personal && (entry.name === 'LICENSE' || entry.name === 'version')) ||
-            INSTALL_FILES.has(entry.name.toLowerCase()) ||
-            INSTALL_RUNTIME_BINARY.test(entry.name))
+          (INSTALL_FILES.has(entry.name.toLowerCase()) || INSTALL_RUNTIME_BINARY.test(entry.name))
     )
   } catch {
     return false
@@ -104,15 +100,11 @@ export function resolveWindowsUpdateInstallDirectory(
     return undefined
   }
   const installDirectory = win32.dirname(exePath)
-  const personal = win32.basename(exePath).toLowerCase() === PERSONAL_EXE.toLowerCase()
-  if (personal && win32.basename(installDirectory).toLowerCase() !== 'orcapersonal') {
-    return undefined
-  }
   // spawn quotes a spaced arg as "/D=...", and NSIS keeps the trailing quote in INSTDIR, breaking the update.
   if (
     /\s/.test(installDirectory) ||
     isUninstallerStagingDirectory(installDirectory, tempRoots) ||
-    !isDedicatedOrcaInstallDirectory(installDirectory, personal)
+    !isDedicatedOrcaInstallDirectory(installDirectory)
   ) {
     return undefined
   }

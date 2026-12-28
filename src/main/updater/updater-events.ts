@@ -1,4 +1,3 @@
-import { personalChangelog, personalReleaseError } from './personal-release'
 import { app } from 'electron'
 import {
   isMacInstallerReady,
@@ -19,7 +18,7 @@ import {
 import { isExternallyManagedLinuxInstall } from './linux-package/linux-update-package-type'
 import * as linuxPackageRecovery from './linux-package/linux-package-update-recovery'
 import { preExtractDownloadedAppImageUpdate } from '../cli/appimage/appimage-copy-pre-extraction'
-import { prestageBunAotRuntimeForUpdate } from '../runtime/bun-aot-runtime-lifecycle'
+import { prestageBunAotRuntimeForUpdate } from '../bun-runtime/bun-aot-runtime-lifecycle'
 
 const AUTO_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
 const AUTO_UPDATE_RETRY_INTERVAL_MS = 60 * 60 * 1000
@@ -65,9 +64,8 @@ export function registerAutoUpdaterHandlers({
   scheduleAutomaticUpdateCheck,
   shouldSuppressMissingManifestPrereleaseFallbackEvent,
   suppressMissingManifestPrereleaseFallbackPromiseFailure,
-  setAvailableReleaseUrl,
-  setAvailableVersion,
-  setUserInitiatedCheck
+  offerAvailableVersion,
+  clearUserInitiatedCheck
 }: UpdaterHandlerContext): void {
   registerMacUpdaterEvents({
     getCurrentStatus,
@@ -105,14 +103,13 @@ export function registerAutoUpdaterHandlers({
     const missingManifestFallback = consumeMissingManifestPrereleaseFallbackResult()
     const publishingWindowLastGoodCheck = getPublishingWindowLastGoodCheck()
     const wasUserInitiated = missingManifestFallback?.userInitiated ?? getUserInitiatedCheck()
-    setUserInitiatedCheck(false)
+    clearUserInitiatedCheck()
 
     // Local builds check live daemon protocols before their feed starts.
-    const protocolError = isLocalBuildCheck() ? null : updateInfoDaemonProtocolError(info)
-    const rejection = personalReleaseError(info) ?? (isPinnedBuildCheck() ? protocolError : null)
-    if (rejection) {
+    const daemonProtocolError = isLocalBuildCheck() ? null : updateInfoDaemonProtocolError(info)
+    if (daemonProtocolError && isPinnedBuildCheck()) {
       clearAvailableUpdateContext()
-      sendErrorStatus(rejection, true)
+      sendErrorStatus(daemonProtocolError, true)
       restoreReleaseUpdateSource()
       return
     }
@@ -121,7 +118,7 @@ export function registerAutoUpdaterHandlers({
     if (
       !isLocalBuildCheck() &&
       !isPinnedBuildCheck() &&
-      (compareVersions(info.version, app.getVersion()) <= 0 || protocolError)
+      (compareVersions(info.version, app.getVersion()) <= 0 || daemonProtocolError)
     ) {
       clearAvailableUpdateContext()
       if (missingManifestFallback || publishingWindowLastGoodCheck) {
@@ -149,8 +146,8 @@ export function registerAutoUpdaterHandlers({
     void (async () => {
       try {
         const changelog =
-          app.getName?.() === 'Orca Personal' || isLocalBuildCheck() || isPinnedBuildCheck()
-            ? personalChangelog(info)
+          isLocalBuildCheck() || isPinnedBuildCheck()
+            ? null
             : await fetchChangelog(info.version, app.getVersion()).catch(() => null)
 
         if (!isActiveUpdateCheckAttempt(attemptId)) {
@@ -161,9 +158,7 @@ export function registerAutoUpdaterHandlers({
         }
 
         // A concurrent error during the fetch must not leave stale available state.
-        setAvailableVersion(info.version)
-        setAvailableReleaseUrl(changelog?.release.releaseNotesUrl ?? null)
-        void prestageBunAotRuntimeForUpdate(info.version)
+        offerAvailableVersion(info.version)
         // Dev jumps must not suppress real background checks by persisting lastUpdateCheckAt.
         if (!isLocalBuildCheck() && !isPinnedBuildCheck()) {
           if (missingManifestFallback || publishingWindowLastGoodCheck) {
@@ -213,7 +208,7 @@ export function registerAutoUpdaterHandlers({
     const localBuildCheck = isLocalBuildCheck()
     // Release the pin after unpinned outcomes so later background checks can change feeds.
     const pinnedBuildCheck = isPinnedBuildCheck()
-    setUserInitiatedCheck(false)
+    clearUserInitiatedCheck()
     clearAvailableUpdateContext()
     if (!localBuildCheck && !pinnedBuildCheck) {
       if (missingManifestFallback || publishingWindowLastGoodCheck) {
@@ -319,7 +314,7 @@ export function registerAutoUpdaterHandlers({
     suppressMissingManifestPrereleaseFallbackPromiseFailure(message)
     const missingManifestFallback = consumeMissingManifestPrereleaseFallbackResult()
     const wasUserInitiated = missingManifestFallback?.userInitiated ?? getUserInitiatedCheck()
-    setUserInitiatedCheck(false)
+    clearUserInitiatedCheck()
     if (getCurrentStatus().state === 'checking') {
       void sendCheckFailureStatus(message, wasUserInitiated || undefined, 'event', err)
       return

@@ -1,4 +1,3 @@
-import { personalRepository } from '../../../../../shared/updater/release-channel'
 import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
 import { Button } from '../../ui/button'
 import { NoticeCloseButton } from '../../ui/notice-close-button'
@@ -56,7 +55,7 @@ export function UpdateAvailableRichContent({
         onClick={onClose}
       />
       <h3 className="text-sm font-semibold">
-        {!personalRepository && t('auto.components.UpdateCard.f58b5c57a6', 'New:')} {release.title}
+        {t('auto.components.UpdateCard.f58b5c57a6', 'New:')} {release.title}
       </h3>
       {showMedia && (
         <div className="relative overflow-hidden rounded-md">
@@ -76,7 +75,7 @@ export function UpdateAvailableRichContent({
           />
         </div>
       )}
-      <p className="whitespace-pre-line text-sm text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {release.description}
         {releasesBehind !== null && releasesBehind > 1 && (
           <>
@@ -139,11 +138,9 @@ export function UpdateAvailableSimpleContent({
         {t('auto.components.UpdateCard.9abc59f814', 'Update Available')}
       </h3>
       <p className="text-sm text-muted-foreground">
-        {personalRepository
-          ? t('updates.personal.ready', 'Orca Personal v{{version}} is ready.', { version })
-          : t('auto.components.UpdateCard.05ad78a6d1', 'Orca v{{value0}} is ready.', {
-              value0: version
-            })}
+        {t('auto.components.UpdateCard.05ad78a6d1', 'Orca v{{value0}} is ready.', {
+          value0: version
+        })}
       </p>
       {externallyManaged ? (
         <ExternallyManagedNote />

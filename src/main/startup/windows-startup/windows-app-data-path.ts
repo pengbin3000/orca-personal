@@ -30,9 +30,6 @@ function readNativeAppDataPath(host: WindowsAppDataPathHost): string | null {
   }
 }
 
-const PERSONAL_APP_NAME = 'Orca Personal'
-const SHARED_USER_DATA_NAME = 'Orca'
-
 /** Pin Windows profile paths before resolution: absent SSH/user profiles can make Chromium dereference null before Crashpad connects. */
 export function ensureWindowsAppDataPath(
   host: WindowsAppDataPathHost,
@@ -52,7 +49,6 @@ export function ensureWindowsAppDataPath(
   if (host.commandLine.hasSwitch('user-data-dir')) {
     return
   }
-  // Keep the fork's display name while sharing the official profile and its databases.
-  const userDataName = host.getName() === PERSONAL_APP_NAME ? SHARED_USER_DATA_NAME : host.getName()
-  host.setPath('userData', win32.join(appData, userDataName))
+  // Use Electron's own value while bypassing its unsafe provider.
+  host.setPath('userData', win32.join(appData, host.getName()))
 }
