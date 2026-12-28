@@ -1,14 +1,14 @@
 import { createContext, useContext, useMemo, useState } from 'react'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { useShallow } from '@/store/shallow'
-import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
-import type { Worktree } from '../../../../../../shared/worktree/types'
+import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
+import type { Worktree } from '#shared/worktree/types'
 import type {
   WorktreeOccurrencePlan,
   OccurrenceSectionPath
-} from '../../../../../../shared/sidebar-list/lineage/worktree-occurrence-plan'
-import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
-import { isProjectSectionGroupKey } from '../../../../../../shared/sidebar-list/sections/group-keys'
+} from '#shared/sidebar-list/lineage/worktree-occurrence-plan'
+import type { GroupHeaderRow } from '#shared/sidebar-list/row-types'
+import { isProjectSectionGroupKey } from '#shared/sidebar-list/sections/group-keys'
 import { getRenderRowKey, type RenderRow } from './render-row'
 import {
   unreadCompletions,

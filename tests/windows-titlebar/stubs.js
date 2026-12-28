@@ -9,7 +9,6 @@ export {
   empty as BrowserPagePrompts,
   empty as SkillFreshnessNudge,
   empty as UnreadDockBadgeSync,
-  empty as WindowsCompletionBadgeSync,
   empty as AppBackgroundServices,
   empty as AppRootSurfaces,
   empty as SpaceWindowStatePublisher,
@@ -22,6 +21,7 @@ export {
   empty as TitleBarOverlaySync,
   empty as ActivityTitlebarControls,
   empty as isWebClientLocation,
+  empty as supportsUnreadIconBadge,
   empty as isManagedAuthBlocked,
   empty as useAppSessionPersistence,
   empty as useAppShellServices,
@@ -47,6 +47,7 @@ export {
 }
 export function startNativeChatDraftLoad() {}
 export function installActiveWorktreeRemovalSuccessor() {}
+export function recordRendererCrashBreadcrumb() {}
 export const useFloatingWorkspacePanel = () => ({})
 export const useOnboardingAndFeatureTips = () => ({})
 const state = { activePendingCreationId: null, pendingWorktreeCreations: {} }

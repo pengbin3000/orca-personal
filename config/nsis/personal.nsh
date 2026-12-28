@@ -42,3 +42,11 @@
 !macro customUnInit
   !insertmacro checkPersonalDirectory
 !macroend
+
+!macro customInstall
+  !insertmacro ORCA_REMOVE_INSTALL_LOCK
+!macroend
+
+!macro customUnInstall
+  !insertmacro ORCA_RELEASE_OWNED_INSTALL_LOCK
+!macroend

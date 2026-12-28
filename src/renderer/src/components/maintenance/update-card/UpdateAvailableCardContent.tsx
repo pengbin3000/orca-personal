@@ -1,4 +1,4 @@
-import { personalRepository } from '../../../../../shared/updater/release-channel'
+import { personalRepository } from '#shared/updater/release-channel'
 import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
 import { Button } from '../../ui/button'
 import { NoticeCloseButton } from '../../ui/notice-close-button'

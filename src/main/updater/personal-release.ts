@@ -1,5 +1,5 @@
-import { getReleaseNotesUrlForVersion } from '../../shared/updater/release-channel'
-import type { ChangelogData } from '../../shared/updater/update-status-types'
+import { getReleaseNotesUrlForVersion } from '#shared/updater/release-channel'
+import type { ChangelogData } from '#shared/updater/update-status-types'
 import { app } from 'electron'
 import { verify } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
