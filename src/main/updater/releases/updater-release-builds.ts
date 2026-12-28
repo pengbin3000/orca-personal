@@ -100,6 +100,7 @@ type GitHubReleaseEntry = {
   tag_name?: unknown
   name?: unknown
   draft?: unknown
+  prerelease?: unknown
   published_at?: unknown
   html_url?: unknown
   assets?: unknown
@@ -119,13 +120,17 @@ function parseReleaseEntry(
   repo: string,
   platform: NodeJS.Platform,
   arch: string | undefined,
-  requiredAsset?: string
+  requiredAsset?: string,
+  personal = false
 ): ReleaseBuild | null {
   if (typeof entry.tag_name !== 'string' || entry.draft === true) {
     return null
   }
   const tag = entry.tag_name
-  const version = normalizeTagToVersion(tag)
+  if (personal && (!/^personal-v\d+\.\d+\.\d+$/.test(tag) || entry.prerelease)) {
+    return null
+  }
+  const version = normalizeTagToVersion(personal ? tag.slice('personal-'.length) : tag)
   const channel = getVersionChannel(version)
   if (!isValidVersion(version) || !channel) {
     return null
@@ -164,11 +169,12 @@ async function fetchReleaseBuildsPage(
   page: ReleasePage,
   budget?: AbortSignal,
   arch: string | undefined = platform === process.platform ? process.arch : undefined,
-  requiredAsset?: string
+  requiredAsset?: string,
+  personalRepo?: string
 ): Promise<{ builds: ReleaseBuild[]; isLastPage: boolean }> {
-  const repo = getReleaseRepoForChannel(channel)
+  const repo = personalRepo ?? getReleaseRepoForChannel(channel)
   // Skip a known-exhausted token bucket and try the separate per-IP quota.
-  const credential = await resolveReleaseApiToken()
+  const credential = personalRepo ? null : await resolveReleaseApiToken()
   const tokenBucketBlocked =
     credential !== null &&
     getGhRateLimitBlockedUntilMs('core', Date.now(), credential.rateLimitScope) !== null
@@ -198,7 +204,14 @@ async function fetchReleaseBuildsPage(
   const builds = payload
     .map((entry) =>
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: parseReleaseEntry reads every field defensively and drops malformed entries.
-      parseReleaseEntry(entry as GitHubReleaseEntry, repo, platform, arch, requiredAsset)
+      parseReleaseEntry(
+        entry as GitHubReleaseEntry,
+        repo,
+        platform,
+        arch,
+        requiredAsset,
+        Boolean(personalRepo)
+      )
     )
     .filter((build): build is ReleaseBuild => build !== null)
   return { builds, isLastPage: payload.length < page.perPage }
@@ -207,7 +220,8 @@ async function fetchReleaseBuildsPage(
 export async function listReleaseBuilds(
   channel: ReleaseChannel,
   platform: NodeJS.Platform = process.platform,
-  arch: string = process.arch
+  arch: string = process.arch,
+  personalRepo?: string
 ): Promise<ReleaseBuild[]> {
   const { builds } = await fetchReleaseBuildsPage(
     channel,
@@ -217,7 +231,9 @@ export async function listReleaseBuilds(
       page: 1
     },
     undefined,
-    arch
+    arch,
+    personalRepo ? 'stable.yml' : undefined,
+    personalRepo
   )
   return sortReleaseBuildsNewestFirst(builds.filter((build) => build.channel === channel))
 }

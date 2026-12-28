@@ -26,8 +26,16 @@ export async function loadPersonalChannel(): Promise<void> {
   channel = config
 }
 
-export function personalFeed(): string | null {
-  return channel ? `https://github.com/${channel.repository}/releases/latest/download` : null
+export function personalFeed(tag?: string): string | null {
+  if (!channel) {
+    return null
+  }
+  const base = `https://github.com/${channel.repository}/releases`
+  return tag ? `${base}/download/${encodeURIComponent(tag)}` : `${base}/latest/download`
+}
+
+export function personalReleaseRepo(): string | undefined {
+  return channel?.repository
 }
 
 export function trustedPersonalRelease(info: UpdateInfo, channel: Channel): boolean {

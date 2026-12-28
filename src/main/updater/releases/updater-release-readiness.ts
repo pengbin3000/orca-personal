@@ -1,4 +1,5 @@
 import { net } from 'electron'
+import { personalFeed } from '../personal-release'
 import { parse } from 'yaml'
 import {
   getUpdateManifestNamesForPlatform,
@@ -18,6 +19,13 @@ const RELEASES_DOWNLOAD_BASE = 'https://github.com/stablyai/orca/releases/downlo
 export const FETCH_TIMEOUT_MS = 5000
 
 export function getReleaseDownloadUrl(tag: string): string {
+  if (tag.startsWith('personal-v')) {
+    const url = personalFeed(tag)
+    if (!url) {
+      throw new Error('Personal update channel unavailable')
+    }
+    return url
+  }
   return `${RELEASES_DOWNLOAD_BASE}/${encodeURIComponent(tag)}`
 }
 
@@ -238,6 +246,13 @@ export async function getPlatformManifestStatus(
     try {
       manifest = parse(manifestText, { maxAliasCount: 0, logLevel: 'silent' })
       assetNames = getManifestAssetNames(manifest)
+      if (
+        tag.startsWith('personal-v') &&
+        (assetNames.length !== 1 ||
+          assetNames[0] !== `Orca-Personal-${tag.slice('personal-v'.length)}-x64.exe`)
+      ) {
+        return status('not-ready')
+      }
     } catch {
       return status('not-ready')
     }

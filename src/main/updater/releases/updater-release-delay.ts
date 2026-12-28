@@ -207,7 +207,7 @@ export async function fetchOlderReleaseTagsWithStatus(
   }
 }
 
-function toDatedReleaseTag({ tag, version, publishedAt }: ReleaseBuild): DatedReleaseTag {
+export function toDatedReleaseTag({ tag, version, publishedAt }: ReleaseBuild): DatedReleaseTag {
   const releasedAt = publishedAt ? Date.parse(publishedAt) : Number.NaN
   return { tag, version, releasedAt: Number.isNaN(releasedAt) ? null : releasedAt }
 }

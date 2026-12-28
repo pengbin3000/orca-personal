@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { personalFeed } from '../personal-release'
+import { personalReleaseRepo } from '../personal-release'
 import type { UpdateCheckRun } from '../checks/update-check-run'
 import type { TeamUpdateRules } from '../lifecycle/team-update-rules'
 import { UpdaterCodedError } from '../lifecycle/updater-coded-error'
@@ -33,13 +33,9 @@ export class ReleaseFeedPin {
 
   async pinDefault(variant: UpdateCheckVariant = 'default'): Promise<'ready' | 'not-available'> {
     const { settings, feed, check, teamRules } = this.updater
-    if (app.getName?.() === 'Orca Personal') {
-      const url = personalFeed()
-      if (!url) {
-        return 'not-available'
-      }
-      teamRules.pinApprovedFeed(url, settings.teamPolicy(), [])
-      return 'ready'
+    const personalRepo = personalReleaseRepo()
+    if (app.getName?.() === 'Orca Personal' && !personalRepo) {
+      return 'not-available'
     }
     const attemptId = check.attempts.activeId
     // Pin the concrete tag because latest/download can move between check and download; stable checks exclude prereleases.
@@ -48,6 +44,7 @@ export class ReleaseFeedPin {
     let resolved
     try {
       resolved = await resolveDefaultReleaseFeed({
+        personalRepo,
         currentVersion,
         team,
         variant,
@@ -87,7 +84,11 @@ export class ReleaseFeedPin {
           : `release feed pinned: current=${currentVersion} includePrerelease=${resolved.includePrerelease}`
       console.info(`[updater] ${label} → ${resolved.url}`)
     }
-    teamRules.pinApprovedFeed(resolved.url, team, resolved.tags)
+    teamRules.pinApprovedFeed(
+      resolved.url,
+      team,
+      personalRepo ? resolved.tags.map((tag) => tag.replace(/^personal-/, '')) : resolved.tags
+    )
     return 'ready'
   }
 

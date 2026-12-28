@@ -64,6 +64,10 @@ for (const file of fs.readdirSync(source)) {
   }
   fs.cpSync(path.join(source, file), path.join(resources, file), { recursive: true })
 }
+fs.copyFileSync(
+  'native/windows-cli-launcher/.build/orca.exe',
+  path.join(resources, 'bin', 'orca.exe')
+)
 fs.writeFileSync(
   path.join(resources, 'personal-channel.json'),
   JSON.stringify({ repository, publicKey })
@@ -113,8 +117,13 @@ for (const section of ['main', 'preload', 'renderer']) {
     filter: (f) => !f.endsWith('.map') && !f.endsWith('.vite')
   })
 }
+// The native launcher and Node-mode CLI both read the unpacked output version.
+const cliMetadata = path.join(stage, 'out', 'package.json')
+const metadata = JSON.parse(fs.readFileSync(cliMetadata, 'utf8'))
+fs.writeFileSync(cliMetadata, JSON.stringify({ ...metadata, version: pkg.version }))
 await asar.createPackageWithOptions(stage, path.join(resources, 'app.asar'), {
   unpackDir: '{out,resources}/**',
+  unpack: '**/out/package.json',
   dot: true
 })
 assert.ok(fs.existsSync(path.join(resources, 'app.asar.unpacked/out/cli/index.js')))

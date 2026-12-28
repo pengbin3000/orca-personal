@@ -60,31 +60,28 @@ if (current !== version) {
       ...[base, tag].map((t) => `refs/tags/${t}:refs/personal/${t}`)
     )
     const next = git('rev-parse', `refs/personal/${tag}^{commit}`)
-    let result
-    try {
-      result = git(
-        'merge-tree',
-        '--name-only',
-        '--write-tree',
-        `--merge-base=refs/personal/${base}^{commit}`,
-        'HEAD',
-        next
-      )
-    } catch (e) {
-      if (e.status !== 1) {
-        throw e
-      }
-      result = e.stdout.trim()
-      const conflicts = result.split('\n\n')[0].split('\n').slice(1)
-      if (!conflicts.length || conflicts.some((path) => !path.startsWith('.github/workflows/'))) {
-        throw e
-      }
-    }
-    const tree = result.split('\n')[0]
+    // Normal three-way merge keeps local schedule edits and fails closed on conflicts.
+    const tree = git(
+      'merge-tree',
+      '--write-tree',
+      `--merge-base=refs/personal/${base}^{commit}`,
+      'HEAD',
+      next
+    )
     assert(/^[a-f0-9]{40}$/.test(tree))
     git('read-tree', tree)
-    // Upstream's scheduled jobs and publishing credentials belong to the upstream project.
-    git('restore', '--source=HEAD', '--staged', '--', '.github/workflows', '.github/personal')
+    git(
+      'restore',
+      '--source=HEAD',
+      '--staged',
+      '--',
+      '.github/workflows/personal.yml',
+      '.github/personal'
+    )
+    const workflows = git('diff', '--cached', '--name-only', 'HEAD', '--', '.github/workflows')
+    if (workflows) {
+      console.log('Upstream workflow changes:', workflows)
+    }
     assert.equal(JSON.parse(git('show', ':package.json')).version, version)
     // Keep shallow upstream parents out of the fork. The next merge uses this exact release as its base.
     const commit = git(
@@ -104,7 +101,8 @@ if (current !== version) {
       `@${repo.split('/')[0]}`,
       `同步 ${base} → ${tag} 失败，已暂停后续合并。`,
       url,
-      '解决冲突并将结果推送到 personal-release 后关闭此 Issue。下次定时运行将恢复。'
+      '如日志提示无权更新工作流，请检查 PERSONAL_WORKFLOW_TOKEN 的 Contents 和 Workflows 写入权限。',
+      '解决冲突或推送权限问题后关闭此 Issue，下次定时运行将恢复。'
     ].join('\n\n')
     api(
       `repos/${repo}/issues`,
