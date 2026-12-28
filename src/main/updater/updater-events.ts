@@ -1,3 +1,4 @@
+import { personalChangelog, personalReleaseError } from './personal-release'
 import { app } from 'electron'
 import {
   isMacInstallerReady,
@@ -106,10 +107,11 @@ export function registerAutoUpdaterHandlers({
     clearUserInitiatedCheck()
 
     // Local builds check live daemon protocols before their feed starts.
-    const daemonProtocolError = isLocalBuildCheck() ? null : updateInfoDaemonProtocolError(info)
-    if (daemonProtocolError && isPinnedBuildCheck()) {
+    const protocolError = isLocalBuildCheck() ? null : updateInfoDaemonProtocolError(info)
+    const rejection = personalReleaseError(info) ?? (isPinnedBuildCheck() ? protocolError : null)
+    if (rejection) {
       clearAvailableUpdateContext()
-      sendErrorStatus(daemonProtocolError, true)
+      sendErrorStatus(rejection, true)
       restoreReleaseUpdateSource()
       return
     }
@@ -118,7 +120,7 @@ export function registerAutoUpdaterHandlers({
     if (
       !isLocalBuildCheck() &&
       !isPinnedBuildCheck() &&
-      (compareVersions(info.version, app.getVersion()) <= 0 || daemonProtocolError)
+      (compareVersions(info.version, app.getVersion()) <= 0 || protocolError)
     ) {
       clearAvailableUpdateContext()
       if (missingManifestFallback || publishingWindowLastGoodCheck) {
@@ -146,8 +148,8 @@ export function registerAutoUpdaterHandlers({
     void (async () => {
       try {
         const changelog =
-          isLocalBuildCheck() || isPinnedBuildCheck()
-            ? null
+          app.getName?.() === 'Orca Personal' || isLocalBuildCheck() || isPinnedBuildCheck()
+            ? personalChangelog(info)
             : await fetchChangelog(info.version, app.getVersion()).catch(() => null)
 
         if (!isActiveUpdateCheckAttempt(attemptId)) {

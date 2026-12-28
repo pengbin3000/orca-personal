@@ -1,4 +1,5 @@
 import React from 'react'
+import { ProjectChatControls } from '../listing/project-chats'
 import { ProjectHeaderHostLabel, ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import { cn } from '@/lib/class-names'
@@ -234,6 +235,7 @@ export function renderWorktreeSectionHeaderRow(
                   <div className={cn('min-w-0 truncate text-[13px] leading-4', headerTitleTone)}>
                     {label}
                   </div>
+                  <ProjectChatControls row={row} />
                   {isPinnedHeader ? collapseAffordance : null}
                   {hostContext ? <ProjectHeaderHostLabel context={hostContext} /> : null}
                   <RepoForkIndicator upstream={getRepoForkParent(row.repo)} />

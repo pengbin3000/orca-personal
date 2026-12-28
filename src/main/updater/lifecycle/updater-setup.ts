@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { personalFeed } from '../personal-release'
 import type { BrowserWindow } from 'electron'
 import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
@@ -220,7 +221,7 @@ export class UpdaterSetup {
       })
     }
 
-    if (!app.isPackaged) {
+    if (!app.isPackaged || (app.getName?.() === 'Orca Personal' && !personalFeed())) {
       return
     }
 
@@ -253,7 +254,7 @@ export class UpdaterSetup {
 
     // Security: never re-add a verifyUpdateCodeSignature override — a no-op disables electron-updater's built-in Authenticode check and accepts any installer.
     if (feed.source === 'release') {
-      feed.pointAt('https://github.com/stablyai/orca/releases/latest/download')
+      feed.pointAt(personalFeed() ?? 'https://github.com/stablyai/orca/releases/latest/download')
     }
     if (this.isInitialized) {
       return

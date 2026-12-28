@@ -1,4 +1,5 @@
 import React from 'react'
+import { CompletionCount } from '../activity/worktree-completions'
 import CacheTimer from '../activity/CacheTimer'
 import { TruncatedSidebarLabel } from '../../../ui/truncated-sidebar-label'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
@@ -256,6 +257,9 @@ function CardTitlePrSlot({
 export const CARD_IDENTITY_PARTS = {
   Title: part(['dimWhenRead', 'tooltip'], (props, _children, card) => (
     <>
+      {!card.windowMarkerOwnerKey && !card.windowMarkerLabel && (
+        <CompletionCount worktreeId={card.worktree.id} hostId={card.worktree.hostId} />
+      )}
       <CardTitle props={props} card={card} />
       {card.pinnedFolderGroupName &&
         !card.titleRenaming &&

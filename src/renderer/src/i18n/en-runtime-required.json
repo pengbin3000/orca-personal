@@ -4018,6 +4018,10 @@
         "working_other": "{{count}} working"
       }
     },
+    "completions": {
+      "unread_one": "{{count}} completed and unread",
+      "unread_other": "{{count}} completed and unread"
+    },
     "createProject": {
       "errors": {
         "createDirectoryFailed": "Failed to create directory: {{detail}}",

@@ -24,8 +24,6 @@ on:
       - 'src/shared/computer/computer-use-*.ts'
       - 'src/shared/runtime/orcad-internal-child.ts'
   workflow_dispatch:
-  schedule:
-    - cron: '0 6 * * *'
 
 concurrency:
   group: computer-macos-native-${{ github.event.pull_request.number || github.ref }}

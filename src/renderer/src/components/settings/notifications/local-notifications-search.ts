@@ -132,7 +132,7 @@ const getLocalNotificationsCatalog = createLocalizedCatalog((): SettingsSearchEn
 ])
 
 export function getUnreadBadgeLabel(t: Translate): string {
-  return getRendererAppPlatform() === 'linux'
+  return getRendererAppPlatform() !== 'darwin'
     ? t('settings.notifications.dockUnreadBadge.taskbarLabel', 'Unread count on taskbar icon')
     : t('settings.notifications.dockUnreadBadge.label', 'Unread count on Dock icon')
 }
@@ -146,7 +146,7 @@ const getDockBadgeCatalog = createLocalizedCatalog((): SettingsSearchEntry[] => 
     ),
     keywords: searchKeywords([
       ['settings.notifications.dockUnreadBadge.search.dock', 'dock'],
-      ...(getRendererAppPlatform() === 'linux'
+      ...(getRendererAppPlatform() !== 'darwin'
         ? searchKeywords([['settings.notifications.dockUnreadBadge.search.taskbar', 'taskbar']])
         : []),
       ['settings.notifications.dockUnreadBadge.search.badge', 'badge'],

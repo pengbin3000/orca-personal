@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { personalFeed } from '../personal-release'
 import type { UpdateCheckRun } from '../checks/update-check-run'
 import type { TeamUpdateRules } from '../lifecycle/team-update-rules'
 import { UpdaterCodedError } from '../lifecycle/updater-coded-error'
@@ -32,6 +33,14 @@ export class ReleaseFeedPin {
 
   async pinDefault(variant: UpdateCheckVariant = 'default'): Promise<'ready' | 'not-available'> {
     const { settings, feed, check, teamRules } = this.updater
+    if (app.getName?.() === 'Orca Personal') {
+      const url = personalFeed()
+      if (!url) {
+        return 'not-available'
+      }
+      teamRules.pinApprovedFeed(url, settings.teamPolicy(), [])
+      return 'ready'
+    }
     const attemptId = check.attempts.activeId
     // Pin the concrete tag because latest/download can move between check and download; stable checks exclude prereleases.
     const currentVersion = app.getVersion()

@@ -2,7 +2,9 @@ import { useEffect, useMemo, type ReactElement } from 'react'
 import { createUnreadBadgeCountSelector } from '@/attention/unread/unread-badge-count-selector'
 import { useRelayedWslCopies } from '@/runtime/hosts/relayed-wsl-hosts/relayed-wsl-copies-in-use'
 import { useAppStore } from '@/store/index'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
+import { unreadCompletions } from '@/components/sidebar/workspace-card/activity/worktree-completions'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { selectFloatingWorkspaceHasUnread } from '@/store/workspaces/floating/floating-workspace-unread-selector'
 
 function setUnreadDockBadgeCountBestEffort(count: number): void {
@@ -13,6 +15,15 @@ function setUnreadDockBadgeCountBestEffort(count: number): void {
   void setBadge(count).catch(() => {
     // Dock sync is best-effort chrome; stale badge state should not affect app use.
   })
+}
+
+function WindowsCompletionBadgeSync(): null {
+  const count = useAppStoreFields(
+    ['agentStatusByPaneKey', 'acknowledgedAgentsByPaneKey'],
+    (state) => Math.min(100, unreadCompletions(state).length)
+  )
+  useEffect(() => setUnreadDockBadgeCountBestEffort(count), [count])
+  return null
 }
 
 function ActiveUnreadDockBadgeSync({
@@ -66,6 +77,9 @@ export function UnreadDockBadgeSync({
 
   if (enabled !== true) {
     return null
+  }
+  if (getRendererAppPlatform() === 'win32') {
+    return <WindowsCompletionBadgeSync />
   }
   return <ActiveUnreadDockBadgeSync floatingTerminalOpen={floatingTerminalOpen} />
 }

@@ -142,6 +142,9 @@ export class UpdateChecks {
   }
 
   checkFromMenu(options?: UpdateCheckOptions): void {
+    if (app.getName?.() === 'Orca Personal') {
+      options = undefined
+    }
     const {
       settings,
       feed,
