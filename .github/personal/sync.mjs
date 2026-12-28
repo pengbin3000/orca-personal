@@ -27,7 +27,16 @@ const current = JSON.parse(readFileSync('package.json', 'utf8')).version
 assert(/^v\d+\.\d+\.\d+$/.test(tag) && /^\d+\.\d+\.\d+$/.test(current))
 assert(!latest.draft && !latest.prerelease)
 const latestPersonal = JSON.parse(api(`repos/${repo}/releases/latest`))
-const previous = latestPersonal.tag_name.match(/^personal-v(\d+\.\d+\.\d+)$/)?.[1]
+// Personal 1.4.325 was withdrawn. Wait for the next upstream release and keep its tag as
+// the comparison base so we neither reuse the version nor repeat its release notes.
+if (version === '1.4.324' && current === version) {
+  console.log('Waiting for an upstream release newer than', tag)
+  process.exit(0)
+}
+const previous =
+  latestPersonal.tag_name === 'personal-v1.4.324'
+    ? '1.4.325'
+    : latestPersonal.tag_name.match(/^personal-v(\d+\.\d+\.\d+)$/)?.[1]
 assert(previous && /^[0-9a-f]{40}$/.test(latestPersonal.target_commitish))
 const [major, minor, patch] = version.split('.').map(Number)
 const [prevMajor, prevMinor, prevPatch] = previous.split('.').map(Number)

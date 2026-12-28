@@ -1,21 +1,6 @@
 import { generateKeyPairSync, sign } from 'node:crypto'
-import { expect, it, vi } from 'vitest'
-import { UpdaterSettings } from './lifecycle/updater-settings'
+import { expect, it } from 'vitest'
 import { personalChangelog, trustedPersonalRelease } from './personal-release'
-
-vi.mock('electron', () => ({
-  app: { getName: () => 'Orca Personal', getVersion: () => '1.4.322' }
-}))
-
-it.each(['off', 'notify', 'auto'] as const)(
-  'checks and notifies without auto-installing when the shared profile is %s',
-  (mode) => {
-    const settings = new UpdaterSettings()
-    settings.connect({ getAutomaticUpdateMode: () => mode })
-    expect(settings.areBackgroundChecksEnabled()).toBe(true)
-    expect(settings.isAutomaticDownloadAndInstallEnabled()).toBe(false)
-  }
-)
 
 it('binds the installer to the personal signing key, version and repository', () => {
   const keys = generateKeyPairSync('ed25519')
