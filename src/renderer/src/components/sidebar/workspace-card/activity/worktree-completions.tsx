@@ -1,25 +1,24 @@
 import { useCallback } from 'react'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { useShallow } from '@/store/shallow'
-import { isAgentSubjectUnread } from '@/attention/agent-attention-acknowledgement'
-import type { AppState } from '@/store/types'
-import { readAgentRowTurnRecords } from '@/store/slices/agent-status/projection/dashboard-row-bucket'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
 import { useAgentPresentation } from './useWorktreeAgentRows'
 import { useHostRootKeys } from './use-worktree-agent-host-roots'
 import { agentRowDisplayDotState } from '#shared/agent-row-dot-state'
 import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import { readActivityThread } from '@/components/activity/threads/activity-thread-change-feed'
+import type { AppState } from '@/store/types'
 
 export function unreadCompletions(
-  state: Pick<AppState, 'agentStatusByPaneKey' | 'acknowledgedAgentsByPaneKey'>,
+  state: Pick<AppState, 'agentStatusByPaneKey'>,
   roots?: readonly string[]
 ): string[] {
-  const records = readAgentRowTurnRecords(state)
   const projection = state.agentStatusByPaneKey.projection
   const unread: string[] = []
   for (const key of roots ?? state.agentStatusByPaneKey.keys()) {
-    if (!isAgentSubjectUnread(records, key)) {
+    const thread = readActivityThread('all', key)
+    if (!thread?.unread) {
       continue
     }
     const row = projection.row(key)
